@@ -1,50 +1,62 @@
 # PDF 设计器 — 设计总览（v1）
 
-个人自用的 Web PDF 设计器：在浏览器里拖拽排版，保存模板；模板可绑数据源与定时任务，到点渲染 PDF 并投递。
+个人自用的 Web 应用：PDF 设计器拖拽排版；任务设计器把模板绑到数据源与定时投递。持久化用本地 MySQL，进程启动时必须连上库。
 
 ## 已定范围
 
 | 项 | 决定 |
 |----|------|
 | 使用者 | 本人 |
-| 客户端 | Web 设计器（拖拽、对齐、组件库、属性面板、页码） |
+| 客户端 | 两套 Web：**PDF 设计器** + **任务设计器** |
+| 存储 | 本地 **MySQL**；启动时连接并 ping，失败则退出 |
 | 纸张 | A4 竖版，多页 |
 | 图表 | 柱状图、折线图、饼图 |
 | 列表 | 要，可绑数组字段 |
 | 数据 | 组件级 **Binding**；渲染时注入 **Data Payload** |
-| 自动化 | 模板可绑 **Schedule**：取数 → 渲染 → **Delivery** |
+| 自动化 | **Task**：模板 + 数据源 + 投递 + cron → 取数 → 渲染 → 投递 |
 | 后端 | Go；依赖注入按 **ioc-golang**（若「grazeme.ioc」另有所指再改） |
 | 非目标（v1） | 协同编辑、权限体系、插件市场、非 A4、复杂打印驱动 |
 
 ## 核心闭环
 
 ```text
-设计器保存 Template
-       │
-       ├─ 手动：预览 / 导出（贴一份 Payload 或选 Data Source）
-       │
-       └─ Schedule：cron 触发
-              → Data Source 取 Payload
-              → Render(Template, Payload) → PDF
-              → Delivery（如邮件）
+PDF 设计器 ──保存──► Template（MySQL）
+                          ▲
+任务设计器 ──配置──► Task ─┘ 引用 template_id
+                     │
+                     │ cron / 手动触发
+                     ▼
+              Data Source → Payload
+                     ▼
+              Render(Template, Payload) → PDF
+                     ▼
+              Delivery + 写入 Run 记录
 ```
+
+## 两个设计器如何对接
+
+| | PDF 设计器 | 任务设计器 |
+|--|------------|------------|
+| 管什么 | 版式、组件、binding 路径 | 选哪份模板、何时跑、数据从哪来、发给谁 |
+| 不做什么 | 不配 cron / 邮件 | 不拖拽改版式 |
+| 对接键 | 产出 `templates.id` | Task 上保存 `template_id`；可跳转打开该模板 |
 
 ## 模块切分（deep modules）
 
-对外只暴露小接口，复杂逻辑藏在实现里。
-
 | 模块 | 小接口（意图） | 藏在里面的事 |
 |------|----------------|--------------|
-| `template` | 存取模板 JSON | 校验、版本、页/组件树 |
-| `binding` | 按绑定从 Payload 取值 | JSONPath、缺字段、类型兜底 |
-| `render` | `Render(template, payload) []byte` | 排版、图表栅格化、字体、分页 |
-| `datasource` | `Fetch(ctx) (payload, error)` | HTTP/静态 JSON 等适配 |
-| `delivery` | `Send(ctx, pdf, meta) error` | 邮件等适配 |
-| `schedule` | 注册/触发作业 | cron、失败重试、与上三者编排 |
-| `api` | HTTP 给设计器 | CRUD 模板、预览、作业配置 |
-| `designer`（前端） | 画布编辑体验 | 拖拽、对齐吸附、属性面板 |
+| `db` | 启动时提供已 ping 的 `*sql.DB` | DSN、池参数、迁移 |
+| `template` | 存取模板 | MySQL CRUD、JSON 校验 |
+| `task` | 存取 Task、列 Run | 与 template_id 外键语义 |
+| `binding` | 按绑定从 Payload 取值 | 点分路径、缺字段兜底 |
+| `render` | `Render(template, payload) []byte` | 排版、图表、字体 |
+| `datasource` | `Fetch(ctx) (payload, error)` | HTTP / 静态 JSON / MySQL 查询 |
+| `delivery` | `Send(ctx, pdf, meta) error` | 邮件等 |
+| `schedule` | 加载启用中的 Task 并触发 | cron、重试、写 Run |
+| `api` | HTTP | 给两个设计器用的 REST |
+| `designer` / `task-designer` | 前端 | 画布 vs 任务表单 |
 
-**Seam 原则**：`render` 不认识邮件；`schedule` 不画 PDF；`designer` 只读写模板 JSON + 调预览 API。
+**Seam**：`render` 不认邮件；`task` 不画 PDF；PDF 设计器不写 cron。
 
 ## 模板 JSON（示意）
 
@@ -89,37 +101,33 @@
 }
 ```
 
-坐标单位：**pt**（与 PDF 一致），设计器按 A4（595×842 pt）显示并可缩放。
+坐标单位：**pt**（与 PDF 一致），画布按 A4（595×842 pt）显示并可缩放。
 
-## 数据填充（v1 选定）
+## 数据填充（v1）
 
-采用 **字段绑定**，不用「整页替换」：
-
-1. 设计时：属性面板为组件填写 binding 路径（点分路径，相对 Payload 根）。
-2. 预览/导出：上传或粘贴一份 JSON Payload；或选择已配置的 Data Source 试跑。
-3. 定时任务：Schedule 绑定 Data Source，触发时自动 `Fetch` → `Render` → `Send`。
-
-缺字段时：文本显示空串；图表/列表显示空状态，不中断整份 PDF（错误写入任务日志）。
+1. PDF 设计器：属性面板填 binding 路径。  
+2. 预览/导出：贴 JSON，或选 Data Source 试跑。  
+3. 任务设计器：Task 绑定 Data Source；触发时 `Fetch` → `Render` → `Send`，并记 Run。
 
 ## 设计器体验（v1）
 
-- 左：组件库（文本、列表、柱/折/饼、页码、图片占位）
-- 中：多页 A4 画布，拖拽、多选、基础对齐/吸附
-- 右：属性面板（几何、样式、binding、图表类型）
-- 顶：保存、预览、导出 PDF、作业配置入口
+**PDF 设计器**：左组件库 · 中多页画布（拖拽/对齐）· 右属性面板 · 顶栏保存/预览/导出。
+
+**任务设计器**：任务列表；编辑页选择模板、cron、数据源、投递目标；支持「打开 PDF 设计器」跳转；手动「立即执行」。
 
 ## 建议实现顺序（竖切）
 
-1. 模板 JSON schema + 存取 API + 前端只读画布回显  
-2. 拖拽放置 + 属性面板 + 保存  
-3. `render`：文本 + 页码 → PDF  
-4. 列表 + 三种图表 + binding  
-5. 预览/导出带 Payload  
-6. Data Source（先静态 JSON / HTTP GET）  
-7. Schedule + Delivery（先邮件）  
+1. **MySQL 连接 + 表结构 + 启动 fail-fast**（本步）  
+2. 模板 CRUD API + 任务 CRUD API（对接 `template_id`）  
+3. PDF 设计器最小画布（回显/保存）  
+4. 任务设计器最小表单（选模板、存 Task）  
+5. `render` 文本+页码 → PDF  
+6. 列表 + 三种图表 + binding  
+7. Data Source + Schedule 触发 + Delivery + Run 记录  
 
 ## 相关 ADR
 
 - [0001 架构形态](./adr/0001-architecture-shape.md)
 - [0002 文档模型与绑定](./adr/0002-document-and-binding.md)
 - [0003 定时任务与投递](./adr/0003-schedule-delivery.md)
+- [0004 MySQL 与任务设计器](./adr/0004-mysql-and-task-designer.md)

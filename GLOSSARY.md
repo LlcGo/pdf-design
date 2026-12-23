@@ -37,7 +37,7 @@ _Avoid_: mapping, 映射表（除非指转换规则本身）
 _Avoid_: dataset（数据源产物可叫载荷）, context
 
 **Data Source（数据源）**:
-按约定产出数据载荷的来源（手贴 JSON、HTTP、后续可扩库表）。
+按约定产出数据载荷的来源（手贴 JSON、HTTP、MySQL 查询等）。
 _Avoid_: API（具体协议）, connector（实现角色）
 
 **Render（渲染）**:
@@ -48,10 +48,18 @@ _Avoid_: export（面向用户的「导出」动作可包含渲染）, print
 把已渲染的 PDF 发给目标（邮件等）；与渲染分离。
 _Avoid_: send（口语可说发送，文档用投递）, notify
 
-**Schedule（定时任务）**:
-将「模板 + 数据源 + 投递」绑在一起、按 cron 触发的自动化作业。
-_Avoid_: job（实现层可叫 job）, cron（只指表达式时用）
+**Task（任务）**:
+一条可保存的自动化配置：关联一份模板、一个数据源、一种投递方式，以及触发规则（如 cron）。
+_Avoid_: job（运行时一次执行叫 Run）, Schedule（易与「调度器」混淆；持久化实体用 Task）
 
-**Designer（设计器）**:
+**Run（执行）**:
+某次 Task 被触发后的单次运行记录（取数 → 渲染 → 投递的结果与日志）。
+_Avoid_: execution, 实例
+
+**Designer（PDF 设计器）**:
 浏览器里拖拽编辑模板的 Web 界面（画布、组件库、属性面板、预览/导出）。
 _Avoid_: editor（太泛）, IDE
+
+**Task Designer（任务设计器）**:
+配置与编排 Task 的 Web 界面；通过选择已有模板与 PDF 设计器对接，不负责画版式。
+_Avoid_: 调度台, job 编辑器

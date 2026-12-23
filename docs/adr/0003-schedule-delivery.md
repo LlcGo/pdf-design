@@ -1,7 +1,7 @@
-# 模板绑定定时任务：取数 → 渲染 → 投递
+# 任务触发：取数 → 渲染 → 投递
 
-一份已配置的模板可关联 Schedule：cron + Data Source + Delivery。触发时只编排三步，不把邮件或 HTTP 细节写进渲染器。v1 Delivery 先做邮件；Data Source 先做「静态 JSON 文件 / HTTP GET JSON」。
+持久化实体为 **Task**（见 glossary）；由任务设计器配置。触发时编排：Data Source → Render → Delivery，并写 **Run**。不把邮件或 HTTP 细节写进渲染器。v1 Delivery 先邮件；Data Source 先静态 JSON / HTTP GET，可扩 MySQL 查询。
 
-**Consequences**: 手动导出与定时投递共用同一 `Render` 接口；失败重试与告警落在 schedule 模块。
+**Consequences**: 手动导出与定时投递共用同一 `Render`；调度与重试在 `schedule` 模块。
 
 **Status**: accepted

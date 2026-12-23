@@ -4,6 +4,7 @@
 
 - **Glossary**: before inventing names for template/page/component/binding/schedule, read and follow [GLOSSARY.md](./GLOSSARY.md); update it when a term is resolved.
 - **Product & architecture**: [docs/OVERVIEW.md](./docs/OVERVIEW.md) is the v1 design source; ADRs under [docs/adr/](./docs/adr/) record hard-to-reverse choices. Prefer aligning code with these over inventing a parallel model.
+- **Local MySQL**: app must connect on startup (`config/config.yaml` from `config.example.yaml`; schema in `migrations/`). Do not commit real DB passwords.
 
 ## Dual remote sync (required)
 

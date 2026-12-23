@@ -1,0 +1,11 @@
+server:
+  addr: ":8080"
+
+mysql:
+  # 复制本文件为 config/config.yaml 后按本机修改（config.yaml 不入库）
+  host: 127.0.0.1
+  port: 3306
+  user: root
+  password: root
+  database: pdf_design
+  params: "charset=utf8mb4&parseTime=true&loc=Local"

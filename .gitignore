@@ -16,3 +16,4 @@ vendor/
 .env.*
 *.pem
 *.key
+config/config.yaml
