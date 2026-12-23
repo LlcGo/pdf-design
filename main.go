@@ -11,8 +11,11 @@ import (
 	"syscall"
 	"time"
 
+	"pdf-design/internal/api"
 	"pdf-design/internal/config"
 	"pdf-design/internal/db"
+	"pdf-design/internal/task"
+	tpl "pdf-design/internal/template"
 	"pdf-design/internal/web"
 )
 
@@ -35,14 +38,22 @@ func main() {
 	defer sqlDB.Close()
 
 	page := &web.StatusPage{DB: sqlDB, Addr: cfg.Server.Addr, Started: time.Now()}
+	tplAPI := &api.TemplateAPI{Store: &tpl.Store{DB: sqlDB}}
+	taskAPI := &api.TaskAPI{Store: &task.Store{DB: sqlDB}}
+
 	mux := http.NewServeMux()
 	mux.Handle("/", page.Handler())
 	mux.Handle("/healthz", page.HealthHandler())
+	mux.HandleFunc("/designer", serveFile("web/static/designer.html"))
+	mux.HandleFunc("/tasks", serveFile("web/static/tasks.html"))
+	tplAPI.Register(mux)
+	taskAPI.Register(mux)
 
 	srv := &http.Server{Addr: cfg.Server.Addr, Handler: mux}
 	go func() {
 		fmt.Printf("mysql ok: %s:%d/%s\n", cfg.MySQL.Host, cfg.MySQL.Port, cfg.MySQL.Database)
-		fmt.Printf("http://127.0.0.1%s\n", cfg.Server.Addr)
+		fmt.Printf("PDF设计器:  http://127.0.0.1%s/designer?id=tpl_demo\n", cfg.Server.Addr)
+		fmt.Printf("任务设计器: http://127.0.0.1%s/tasks\n", cfg.Server.Addr)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("http: %v", err)
 		}
@@ -53,4 +64,10 @@ func main() {
 	defer cancel()
 	_ = srv.Shutdown(shutdown)
 	fmt.Println("bye")
+}
+
+func serveFile(path string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFile(w, r, path)
+	}
 }

@@ -61,5 +61,5 @@ _Avoid_: execution, 实例
 _Avoid_: editor（太泛）, IDE
 
 **Task Designer（任务设计器）**:
-配置与编排 Task 的 Web 界面；通过选择已有模板与 PDF 设计器对接，不负责画版式。
+独立 Web 页面，配置与编排 Task；通过 templateId 关联模板，不负责画版式，也不配组件 binding。
 _Avoid_: 调度台, job 编辑器

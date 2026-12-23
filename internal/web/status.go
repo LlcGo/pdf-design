@@ -141,10 +141,12 @@ const statusHTML = `<!DOCTYPE html>
   h2 { font-size: 16px; margin: 0 0 12px; }
   ul { list-style: none; padding: 0; margin: 0; }
   li {
-    display: flex; justify-content: space-between; gap: 12px;
+    display: flex; justify-content: space-between; gap: 12px; align-items: center;
     padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px;
   }
   li:last-child { border-bottom: 0; }
+  li a { color: var(--accent); font-weight: 600; text-decoration: none; }
+  li a:hover { text-decoration: underline; }
   .id { color: var(--muted); font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
   .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
   a.btn {
@@ -159,7 +161,7 @@ const statusHTML = `<!DOCTYPE html>
   <div class="wrap">
     <div class="brand">pdf-design</div>
     <h1>本地控制台</h1>
-    <p class="sub">PDF 设计器与任务设计器的后端已启动；当前页用于联调与验收截图。</p>
+    <p class="sub">两个独立页面：PDF 设计器配版式与数据绑定；任务设计器关联模板并配置定时投递。</p>
 
     <div class="grid">
       <section class="card">
@@ -175,10 +177,11 @@ const statusHTML = `<!DOCTYPE html>
           <div><div class="k">任务数</div><div class="v">{{.TaskCount}}</div></div>
         </div>
         <div class="actions">
+          <a class="btn" href="/designer?id=tpl_demo">PDF 设计器</a>
+          <a class="btn" href="/tasks">任务设计器</a>
           <a class="btn ghost" href="/healthz">/healthz</a>
-          <a class="btn" href="#templates">查看模板</a>
         </div>
-        <p class="note">完整拖拽设计器与任务设计器 UI 下一竖切接入；本页证明 MySQL + HTTP 已通。</p>
+        <p class="note">任务通过 templateId 关联模板；字段/图表 binding 只在 PDF 设计器里配置。</p>
       </section>
 
       <section class="card" id="templates">
@@ -186,7 +189,7 @@ const statusHTML = `<!DOCTYPE html>
         {{if .Templates}}
         <ul>
           {{range .Templates}}
-          <li><span>{{.Name}}</span><span class="id">{{.ID}}</span></li>
+          <li><a href="/designer?id={{.ID}}">{{.Name}}</a><span class="id">{{.ID}}</span></li>
           {{end}}
         </ul>
         {{else}}

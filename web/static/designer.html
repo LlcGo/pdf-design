@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>PDF 设计器</title>
+<style>
+:root {
+  --bg: #e8e2d6;
+  --panel: #fffdf8;
+  --ink: #1a1814;
+  --muted: #6d665b;
+  --line: #d5cdbf;
+  --accent: #0f4c5c;
+  --accent2: #c45c26;
+  --sel: #2f6fed;
+  --page: #ffffff;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.top {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.top .brand { font-weight: 800; letter-spacing: 0.04em; color: var(--accent); }
+.top input[type=text] {
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 180px;
+  background: #fff; font-size: 14px;
+}
+.top .spacer { flex: 1; }
+.btn {
+  border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer;
+  background: var(--accent); color: #fff; font-size: 13px;
+}
+.btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+.btn.warn { background: var(--accent2); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.status { font-size: 12px; color: var(--muted); min-width: 120px; }
+.layout { flex: 1; display: grid; grid-template-columns: 220px 1fr 280px; min-height: 0; }
+.panel {
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  padding: 14px;
+  overflow: auto;
+}
+.panel.right { border-right: 0; border-left: 1px solid var(--line); }
+.panel h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.palette { display: grid; gap: 8px; }
+.palette button {
+  text-align: left; padding: 12px 12px; border-radius: 10px; border: 1px dashed var(--line);
+  background: #fff; cursor: grab; font-size: 14px; font-weight: 600;
+}
+.palette button:active { cursor: grabbing; }
+.palette button small { display: block; font-weight: 400; color: var(--muted); margin-top: 4px; font-size: 12px; }
+.hint { margin-top: 14px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.stage-wrap {
+  overflow: auto; padding: 28px; display: flex; justify-content: center; align-items: flex-start;
+  background:
+    linear-gradient(90deg, rgba(0,0,0,.03) 1px, transparent 1px) 0 0 / 20px 20px,
+    linear-gradient(rgba(0,0,0,.03) 1px, transparent 1px) 0 0 / 20px 20px,
+    #d9d2c5;
+}
+.page {
+  width: 595px; height: 842px; background: var(--page);
+  box-shadow: 0 18px 50px rgba(0,0,0,.18);
+  position: relative; border: 1px solid #cfc7b8;
+}
+.comp {
+  position: absolute; border: 1px solid transparent; padding: 4px 6px;
+  background: rgba(15,76,92,.04); overflow: hidden; user-select: none;
+  cursor: move;
+}
+.comp.selected { border: 1.5px solid var(--sel); box-shadow: 0 0 0 3px rgba(47,111,237,.15); z-index: 5; }
+.comp .label { font-size: 11px; color: var(--muted); pointer-events: none; }
+.comp .body { pointer-events: none; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+.comp.chart .body {
+  height: calc(100% - 16px); display: flex; align-items: center; justify-content: center;
+  border: 1px dashed #9bb; border-radius: 6px; background: #f7fbfd; font-weight: 700; color: var(--accent);
+}
+.comp.list .body table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.comp.list .body th, .comp.list .body td { border: 1px solid #ddd; padding: 3px 5px; }
+.comp.pageNumber .body { text-align: center; color: var(--muted); }
+.handle {
+  position: absolute; right: -5px; bottom: -5px; width: 12px; height: 12px;
+  background: var(--sel); border-radius: 2px; cursor: nwse-resize;
+}
+.field { margin-bottom: 12px; }
+.field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.field input, .field select, .field textarea {
+  width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px;
+  font: inherit; background: #fff;
+}
+.field textarea { min-height: 72px; resize: vertical; }
+.empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">PDF 设计器</div>
+    <input id="tplName" type="text" placeholder="模板名称"/>
+    <span class="status" id="status">加载中…</span>
+    <div class="spacer"></div>
+    <button class="btn ghost" id="btnHome" type="button">控制台</button>
+    <button class="btn ghost" id="btnTasks" type="button">任务设计器</button>
+    <button class="btn ghost" id="btnDelete" type="button">删除选中</button>
+    <button class="btn warn" id="btnSave" type="button">保存到 MySQL</button>
+  </header>
+  <div class="layout">
+    <aside class="panel">
+      <h3>组件库 · 点击或拖到画布</h3>
+      <div class="palette" id="palette">
+        <button type="button" draggable="true" data-type="text">文本<small>标题 / 段落，可绑字段</small></button>
+        <button type="button" draggable="true" data-type="list">列表<small>表格行，绑数组</small></button>
+        <button type="button" draggable="true" data-type="chart-bar">柱状图<small>chart · bar</small></button>
+        <button type="button" draggable="true" data-type="chart-line">折线图<small>chart · line</small></button>
+        <button type="button" draggable="true" data-type="chart-pie">饼图<small>chart · pie</small></button>
+        <button type="button" draggable="true" data-type="pageNumber">页码<small>自动 {page}/{pages}</small></button>
+      </div>
+      <p class="hint">本页：版式 + 数据绑定（binding）。定时/投递去「任务设计器」，用模板 ID 关联。操作：点组件库添加 · 拖动画布 · 右下角缩放 · Delete 删除 · 保存。</p>
+    </aside>
+    <main class="stage-wrap" id="stageWrap">
+      <div class="page" id="page"></div>
+    </main>
+    <aside class="panel right">
+      <h3>属性面板</h3>
+      <div id="props"><p class="empty">选中画布上的组件后在此编辑</p></div>
+    </aside>
+  </div>
+<script>
+(() => {
+  const A4 = { w: 595, h: 842 };
+  const params = new URLSearchParams(location.search);
+  const tplId = params.get('id') || 'tpl_demo';
+
+  const state = {
+    id: tplId,
+    name: '未命名模板',
+    pageSize: 'A4',
+    orientation: 'portrait',
+    components: [],
+    selectedId: null,
+  };
+
+  const el = {
+    page: document.getElementById('page'),
+    props: document.getElementById('props'),
+    status: document.getElementById('status'),
+    name: document.getElementById('tplName'),
+  };
+
+  function uid() {
+    return 'c_' + Math.random().toString(36).slice(2, 9);
+  }
+
+  function defaults(type) {
+    const base = { id: uid(), type, frame: { x: 40, y: 40, w: 200, h: 40 }, props: {}, binding: {} };
+    if (type === 'text') {
+      base.frame = { x: 48, y: 48, w: 400, h: 36 };
+      base.props = { text: '双击或在右侧改文字', fontSize: 16 };
+      base.binding = { text: '' };
+    } else if (type === 'list') {
+      base.frame = { x: 48, y: 320, w: 500, h: 180 };
+      base.props = { columns: ['name', 'amount'] };
+      base.binding = { rows: 'items' };
+    } else if (type.startsWith('chart-')) {
+      const chartType = type.split('-')[1];
+      base.type = 'chart';
+      base.frame = { x: 48, y: 100, w: 500, h: 200 };
+      base.props = { chartType, title: chartType.toUpperCase() };
+      base.binding = { labels: 'labels', series: 'series' };
+    } else if (type === 'pageNumber') {
+      base.frame = { x: 247, y: 800, w: 100, h: 24 };
+      base.props = { format: '{page} / {pages}' };
+    }
+    return base;
+  }
+
+  function setStatus(msg) { el.status.textContent = msg; }
+
+  function render() {
+    el.page.innerHTML = '';
+    state.components.forEach(c => {
+      const node = document.createElement('div');
+      node.className = 'comp ' + (c.type === 'chart' ? 'chart' : c.type) + (c.id === state.selectedId ? ' selected' : '');
+      node.dataset.id = c.id;
+      Object.assign(node.style, {
+        left: c.frame.x + 'px', top: c.frame.y + 'px',
+        width: c.frame.w + 'px', height: c.frame.h + 'px',
+        fontSize: (c.props.fontSize || 14) + 'px',
+      });
+      const label = document.createElement('div');
+      label.className = 'label';
+      label.textContent = c.type === 'chart' ? ('chart:' + (c.props.chartType || 'bar')) : c.type;
+      const body = document.createElement('div');
+      body.className = 'body';
+      body.innerHTML = previewHTML(c);
+      node.appendChild(label);
+      node.appendChild(body);
+      if (c.id === state.selectedId) {
+        const h = document.createElement('div');
+        h.className = 'handle';
+        node.appendChild(h);
+      }
+      el.page.appendChild(node);
+    });
+    renderProps();
+  }
+
+  function previewHTML(c) {
+    if (c.type === 'text') return escapeHtml(c.props.text || '');
+    if (c.type === 'pageNumber') return escapeHtml(c.props.format || '{page} / {pages}');
+    if (c.type === 'chart') return escapeHtml((c.props.title || c.props.chartType || 'chart') + ' 预览');
+    if (c.type === 'list') {
+      const cols = c.props.columns || [];
+      const head = cols.map(x => `<th>${escapeHtml(x)}</th>`).join('');
+      const row = cols.map(() => '<td>—</td>').join('');
+      return `<table><thead><tr>${head}</tr></thead><tbody><tr>${row}</tr><tr>${row}</tr></tbody></table>`;
+    }
+    return '';
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function renderProps() {
+    const c = state.components.find(x => x.id === state.selectedId);
+    if (!c) {
+      el.props.innerHTML = '<p class="empty">选中画布上的组件后在此编辑</p>';
+      return;
+    }
+    el.props.innerHTML = `
+      <div class="field"><label>类型</label><input value="${c.type}" disabled/></div>
+      <div class="row2">
+        <div class="field"><label>X</label><input data-k="x" type="number" value="${c.frame.x}"/></div>
+        <div class="field"><label>Y</label><input data-k="y" type="number" value="${c.frame.y}"/></div>
+        <div class="field"><label>宽</label><input data-k="w" type="number" value="${c.frame.w}"/></div>
+        <div class="field"><label>高</label><input data-k="h" type="number" value="${c.frame.h}"/></div>
+      </div>
+      ${c.type === 'text' ? `
+        <div class="field"><label>文字</label><textarea data-p="text">${escapeHtml(c.props.text || '')}</textarea></div>
+        <div class="field"><label>字号</label><input data-p="fontSize" type="number" value="${c.props.fontSize || 14}"/></div>
+        <div class="field"><label>绑定路径 text</label><input data-b="text" value="${escapeHtml(c.binding.text || '')}" placeholder="meta.title"/></div>
+      ` : ''}
+      ${c.type === 'chart' ? `
+        <div class="field"><label>图表类型</label>
+          <select data-p="chartType">
+            <option value="bar" ${c.props.chartType==='bar'?'selected':''}>柱状图</option>
+            <option value="line" ${c.props.chartType==='line'?'selected':''}>折线图</option>
+            <option value="pie" ${c.props.chartType==='pie'?'selected':''}>饼图</option>
+          </select>
+        </div>
+        <div class="field"><label>标题</label><input data-p="title" value="${escapeHtml(c.props.title || '')}"/></div>
+        <div class="field"><label>绑定 labels</label><input data-b="labels" value="${escapeHtml(c.binding.labels || '')}"/></div>
+        <div class="field"><label>绑定 series</label><input data-b="series" value="${escapeHtml(c.binding.series || '')}"/></div>
+      ` : ''}
+      ${c.type === 'list' ? `
+        <div class="field"><label>列（逗号分隔）</label><input data-p="columns" value="${escapeHtml((c.props.columns||[]).join(','))}"/></div>
+        <div class="field"><label>绑定 rows</label><input data-b="rows" value="${escapeHtml(c.binding.rows || '')}"/></div>
+      ` : ''}
+      ${c.type === 'pageNumber' ? `
+        <div class="field"><label>格式</label><input data-p="format" value="${escapeHtml(c.props.format || '')}"/></div>
+      ` : ''}
+    `;
+    el.props.querySelectorAll('[data-k]').forEach(inp => {
+      inp.addEventListener('change', () => {
+        c.frame[inp.dataset.k] = Number(inp.value) || 0;
+        render();
+      });
+    });
+    el.props.querySelectorAll('[data-p]').forEach(inp => {
+      const apply = () => {
+        let v = inp.value;
+        if (inp.dataset.p === 'fontSize') v = Number(v) || 14;
+        if (inp.dataset.p === 'columns') v = v.split(',').map(s => s.trim()).filter(Boolean);
+        c.props[inp.dataset.p] = v;
+        render();
+      };
+      inp.addEventListener('change', apply);
+      if (inp.tagName === 'TEXTAREA') inp.addEventListener('input', apply);
+    });
+    el.props.querySelectorAll('[data-b]').forEach(inp => {
+      inp.addEventListener('change', () => {
+        c.binding[inp.dataset.b] = inp.value;
+        setStatus('绑定已改（记得保存）');
+      });
+    });
+  }
+
+  function addComponent(type, at) {
+    const c = defaults(type);
+    if (at) {
+      c.frame.x = Math.max(0, Math.min(A4.w - c.frame.w, at.x - c.frame.w / 2));
+      c.frame.y = Math.max(0, Math.min(A4.h - c.frame.h, at.y - 10));
+    } else {
+      c.frame.x = 40 + (state.components.length % 5) * 16;
+      c.frame.y = 40 + (state.components.length % 8) * 24;
+    }
+    state.components.push(c);
+    state.selectedId = c.id;
+    render();
+    setStatus('已添加 ' + c.type);
+  }
+
+  // palette click / drag
+  document.querySelectorAll('#palette button').forEach(btn => {
+    btn.addEventListener('click', () => addComponent(btn.dataset.type));
+    btn.addEventListener('dragstart', e => {
+      e.dataTransfer.setData('text/plain', btn.dataset.type);
+    });
+  });
+  el.page.addEventListener('dragover', e => e.preventDefault());
+  el.page.addEventListener('drop', e => {
+    e.preventDefault();
+    const type = e.dataTransfer.getData('text/plain');
+    if (!type) return;
+    const rect = el.page.getBoundingClientRect();
+    addComponent(type, { x: e.clientX - rect.left, y: e.clientY - rect.top });
+  });
+
+  // select / move / resize
+  let drag = null;
+  el.page.addEventListener('mousedown', e => {
+    const handle = e.target.closest('.handle');
+    const node = e.target.closest('.comp');
+    if (!node) {
+      state.selectedId = null;
+      render();
+      return;
+    }
+    const id = node.dataset.id;
+    const c = state.components.find(x => x.id === id);
+    state.selectedId = id;
+    const rect = el.page.getBoundingClientRect();
+    if (handle) {
+      drag = { mode: 'resize', id, ox: e.clientX, oy: e.clientY, fw: c.frame.w, fh: c.frame.h };
+    } else {
+      drag = {
+        mode: 'move', id,
+        ox: e.clientX, oy: e.clientY,
+        fx: c.frame.x, fy: c.frame.y,
+      };
+    }
+    render();
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove', e => {
+    if (!drag) return;
+    const c = state.components.find(x => x.id === drag.id);
+    if (!c) return;
+    if (drag.mode === 'move') {
+      c.frame.x = Math.max(0, Math.min(A4.w - c.frame.w, drag.fx + (e.clientX - drag.ox)));
+      c.frame.y = Math.max(0, Math.min(A4.h - c.frame.h, drag.fy + (e.clientY - drag.oy)));
+    } else {
+      c.frame.w = Math.max(40, drag.fw + (e.clientX - drag.ox));
+      c.frame.h = Math.max(24, drag.fh + (e.clientY - drag.oy));
+    }
+    render();
+  });
+  window.addEventListener('mouseup', () => { drag = null; });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+      deleteSelected();
+    }
+  });
+
+  function deleteSelected() {
+    if (!state.selectedId) return;
+    state.components = state.components.filter(x => x.id !== state.selectedId);
+    state.selectedId = null;
+    render();
+    setStatus('已删除');
+  }
+
+  document.getElementById('btnDelete').onclick = deleteSelected;
+  document.getElementById('btnHome').onclick = () => { location.href = '/'; };
+  document.getElementById('btnTasks').onclick = () => { location.href = '/tasks'; };
+  el.name.addEventListener('change', () => { state.name = el.name.value; });
+
+  async function load() {
+    setStatus('从数据库加载…');
+    try {
+      const res = await fetch('/api/templates/' + encodeURIComponent(tplId));
+      if (res.status === 404) {
+        state.name = '新模板 ' + tplId;
+        el.name.value = state.name;
+        setStatus('新模板，可开始设计');
+        render();
+        return;
+      }
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      state.id = data.id;
+      state.name = data.name;
+      state.pageSize = data.pageSize || 'A4';
+      state.orientation = data.orientation || 'portrait';
+      el.name.value = state.name;
+      let body = data.body;
+      if (typeof body === 'string') body = JSON.parse(body);
+      const pages = body.pages || [{ components: [] }];
+      state.components = (pages[0] && pages[0].components) || [];
+      setStatus('已加载 ' + state.id);
+      render();
+    } catch (err) {
+      setStatus('加载失败: ' + err.message);
+      render();
+    }
+  }
+
+  async function save() {
+    setStatus('保存中…');
+    const payload = {
+      id: state.id,
+      name: el.name.value || state.name,
+      pageSize: state.pageSize,
+      orientation: state.orientation,
+      body: { pages: [{ components: state.components }] },
+    };
+    try {
+      const res = await fetch('/api/templates/' + encodeURIComponent(state.id), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      setStatus('已保存到 MySQL · ' + new Date().toLocaleTimeString());
+    } catch (err) {
+      setStatus('保存失败: ' + err.message);
+    }
+  }
+  document.getElementById('btnSave').onclick = save;
+
+  load();
+})();
+</script>
+</body>
+</html>

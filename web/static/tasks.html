@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>任务设计器</title>
+<style>
+:root {
+  --bg: #eef2f0;
+  --panel: #fff;
+  --ink: #1a1f1c;
+  --muted: #66706a;
+  --line: #d5ddd8;
+  --accent: #1f5c4a;
+  --accent2: #0f4c5c;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(800px 360px at 0% 0%, #dcebe3, transparent 60%),
+    var(--bg);
+  display: flex; flex-direction: column;
+}
+.top {
+  height: 56px; display: flex; align-items: center; gap: 12px;
+  padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--line);
+}
+.brand { font-weight: 800; color: var(--accent); letter-spacing: 0.04em; }
+.spacer { flex: 1; }
+.btn {
+  border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer;
+  background: var(--accent); color: #fff; font-size: 13px; text-decoration: none; display: inline-flex;
+}
+.btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+.btn.blue { background: var(--accent2); }
+.status { font-size: 12px; color: var(--muted); }
+.wrap {
+  flex: 1; display: grid; grid-template-columns: 320px 1fr; min-height: 0; max-width: 1200px;
+  width: 100%; margin: 0 auto; gap: 16px; padding: 20px;
+}
+.card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  padding: 16px; overflow: auto; box-shadow: 0 10px 28px rgba(0,0,0,.04);
+}
+h2 { margin: 0 0 12px; font-size: 16px; }
+h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.list { list-style: none; padding: 0; margin: 0; }
+.list li {
+  padding: 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px;
+  cursor: pointer; background: #fbfcfb;
+}
+.list li.active, .list li:hover { border-color: var(--accent); background: #f1f7f4; }
+.list .name { font-weight: 700; }
+.list .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.field input, .field select, .field textarea {
+  width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font: inherit; background: #fff;
+}
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.note {
+  background: #f3f8f5; border: 1px dashed var(--line); border-radius: 10px;
+  padding: 12px; font-size: 13px; color: var(--muted); line-height: 1.55; margin-top: 8px;
+}
+.note strong { color: var(--ink); }
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">任务设计器</div>
+    <span class="status" id="status">加载中…</span>
+    <div class="spacer"></div>
+    <a class="btn ghost" href="/">控制台</a>
+    <a class="btn blue" id="openPdf" href="/designer?id=tpl_demo">打开关联的 PDF 设计器</a>
+    <button class="btn" id="btnNew" type="button">新建任务</button>
+    <button class="btn" id="btnSave" type="button">保存任务</button>
+  </header>
+  <div class="wrap">
+    <section class="card">
+      <h2>任务列表</h2>
+      <ul class="list" id="taskList"></ul>
+    </section>
+    <section class="card">
+      <h2>任务配置</h2>
+      <div class="field"><label>任务 ID</label><input id="id" placeholder="task_weekly_report"/></div>
+      <div class="field"><label>任务名称</label><input id="name" placeholder="每周销售周报"/></div>
+      <div class="field">
+        <label>关联 PDF 模板</label>
+        <select id="templateId"></select>
+      </div>
+      <div class="field"><label>Cron 表达式</label><input id="cron" placeholder="0 9 * * 1"/></div>
+      <div class="field"><label>投递邮箱（先简单存 JSON）</label><input id="email" placeholder="you@example.com"/></div>
+      <div class="field row">
+        <label><input id="enabled" type="checkbox"/> 启用定时</label>
+      </div>
+      <div class="note">
+        <strong>分工：</strong>本页只负责「哪个模板、何时跑、发给谁」。<br/>
+        任务用到的<strong>数据字段 / 图表绑定</strong>，请点右上角进入 <strong>PDF 设计器</strong>，在组件属性里配置 binding。<br/>
+        两边通过 <code>templateId</code> 关联。
+      </div>
+    </section>
+  </div>
+<script>
+(() => {
+  const state = { tasks: [], templates: [], current: null };
+
+  const $ = id => document.getElementById(id);
+  const setStatus = m => { $('status').textContent = m; };
+
+  function blankTask() {
+    const id = 'task_' + Math.random().toString(36).slice(2, 8);
+    return {
+      id,
+      name: '新任务',
+      templateId: state.templates[0]?.id || 'tpl_demo',
+      cronExpr: '0 9 * * 1',
+      enabled: false,
+      delivery: { email: '' },
+    };
+  }
+
+  function fillForm(t) {
+    state.current = t;
+    $('id').value = t.id || '';
+    $('id').disabled = !!state.tasks.find(x => x.id === t.id);
+    $('name').value = t.name || '';
+    $('templateId').value = t.templateId || '';
+    $('cron').value = t.cronExpr || '';
+    $('enabled').checked = !!t.enabled;
+    const d = typeof t.delivery === 'string' ? JSON.parse(t.delivery || '{}') : (t.delivery || {});
+    $('email').value = d.email || '';
+    syncOpenPdf();
+    renderList();
+  }
+
+  function readForm() {
+    return {
+      id: $('id').value.trim(),
+      name: $('name').value.trim(),
+      templateId: $('templateId').value,
+      cronExpr: $('cron').value.trim(),
+      enabled: $('enabled').checked,
+      delivery: { email: $('email').value.trim() },
+    };
+  }
+
+  function syncOpenPdf() {
+    const tid = $('templateId').value || 'tpl_demo';
+    $('openPdf').href = '/designer?id=' + encodeURIComponent(tid);
+  }
+
+  function renderList() {
+    const ul = $('taskList');
+    ul.innerHTML = '';
+    if (!state.tasks.length) {
+      ul.innerHTML = '<li class="meta">暂无任务，点「新建任务」</li>';
+      return;
+    }
+    state.tasks.forEach(t => {
+      const li = document.createElement('li');
+      if (state.current && state.current.id === t.id) li.classList.add('active');
+      const tplName = state.templates.find(x => x.id === t.templateId)?.name || t.templateId;
+      li.innerHTML = `<div class="name">${escapeHtml(t.name)}</div>
+        <div class="meta">${escapeHtml(t.id)} · 模板 ${escapeHtml(tplName)} · ${t.enabled ? '已启用' : '未启用'}</div>`;
+      li.onclick = () => fillForm(t);
+      ul.appendChild(li);
+    });
+  }
+
+  function renderTemplates() {
+    const sel = $('templateId');
+    sel.innerHTML = state.templates.map(t =>
+      `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} (${escapeHtml(t.id)})</option>`
+    ).join('');
+    sel.onchange = syncOpenPdf;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  async function load() {
+    setStatus('加载模板与任务…');
+    const [tRes, kRes] = await Promise.all([
+      fetch('/api/templates'),
+      fetch('/api/tasks'),
+    ]);
+    if (!tRes.ok) throw new Error('templates ' + tRes.status);
+    if (!kRes.ok) throw new Error('tasks ' + kRes.status);
+    state.templates = await tRes.json();
+    state.tasks = await kRes.json();
+    renderTemplates();
+    if (state.tasks.length) fillForm(state.tasks[0]);
+    else fillForm(blankTask());
+    setStatus('就绪 · 模板 ' + state.templates.length + ' · 任务 ' + state.tasks.length);
+  }
+
+  $('btnNew').onclick = () => {
+    const t = blankTask();
+    fillForm(t);
+    $('id').disabled = false;
+    setStatus('编辑新任务，保存后写入 MySQL');
+  };
+
+  $('btnSave').onclick = async () => {
+    const rec = readForm();
+    if (!rec.id || !rec.name || !rec.templateId) {
+      setStatus('请填写 ID、名称，并选择模板');
+      return;
+    }
+    setStatus('保存中…');
+    try {
+      const res = await fetch('/api/tasks/' + encodeURIComponent(rec.id), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(rec),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      await load();
+      const saved = state.tasks.find(x => x.id === rec.id);
+      if (saved) fillForm(saved);
+      setStatus('任务已保存并关联模板 ' + rec.templateId);
+    } catch (e) {
+      setStatus('保存失败: ' + e.message);
+    }
+  };
+
+  load().catch(e => setStatus('加载失败: ' + e.message));
+})();
+</script>
+</body>
+</html>
