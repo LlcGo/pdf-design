@@ -1,5 +1,10 @@
 # pdf-design — Agent instructions
 
+## Domain & design docs
+
+- **Glossary**: before inventing names for template/page/component/binding/schedule, read and follow [GLOSSARY.md](./GLOSSARY.md); update it when a term is resolved.
+- **Product & architecture**: [docs/OVERVIEW.md](./docs/OVERVIEW.md) is the v1 design source; ADRs under [docs/adr/](./docs/adr/) record hard-to-reverse choices. Prefer aligning code with these over inventing a parallel model.
+
 ## Dual remote sync (required)
 
 After finishing code changes in a session, **commit and push to both remotes**. Do not stop after one remote.
