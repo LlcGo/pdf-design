@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>任务设计器</title>
+<title>定时任务</title>
 <style>
 :root {
   --bg: #eef2f0;
@@ -37,6 +37,9 @@ body {
 .btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
 .btn.blue { background: var(--accent2); }
 .status { font-size: 12px; color: var(--muted); }
+body.embed .brand, body.embed .hide-in-embed { display: none !important; }
+body.embed .top { height: 48px; }
+body.embed { background: #f5f7f6; }
 .wrap {
   flex: 1; display: grid; grid-template-columns: 320px 1fr; min-height: 0; max-width: 1200px;
   width: 100%; margin: 0 auto; gap: 16px; padding: 20px;
@@ -70,13 +73,14 @@ h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); text-transform: uppe
 </head>
 <body>
   <header class="top">
-    <div class="brand">任务设计器</div>
+    <div class="brand">定时任务</div>
     <span class="status" id="status">加载中…</span>
     <div class="spacer"></div>
-    <a class="btn ghost" href="/">控制台</a>
-    <a class="btn blue" id="openPdf" href="/designer?id=tpl_demo">打开关联的 PDF 设计器</a>
-    <button class="btn" id="btnNew" type="button">新建任务</button>
+    <a class="btn ghost hide-in-embed" href="/">控制台</a>
+    <a class="btn blue" id="openPdf" href="/#/designer">去 PDF 设计器配数据</a>
+    <button class="btn" id="btnNew" type="button">新增任务</button>
     <button class="btn" id="btnSave" type="button">保存任务</button>
+    <button class="btn ghost" id="btnDelete" type="button">删除任务</button>
   </header>
   <div class="wrap">
     <section class="card">
@@ -97,14 +101,17 @@ h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); text-transform: uppe
         <label><input id="enabled" type="checkbox"/> 启用定时</label>
       </div>
       <div class="note">
-        <strong>分工：</strong>本页只负责「哪个模板、何时跑、发给谁」。<br/>
-        任务用到的<strong>数据字段 / 图表绑定</strong>，请点右上角进入 <strong>PDF 设计器</strong>，在组件属性里配置 binding。<br/>
-        两边通过 <code>templateId</code> 关联。
+        <strong>分工：</strong>本页只负责「关联哪个 PDF 模板、cron 时间、是否启用、发给谁」。<br/>
+        数据字段 / 图表 binding 在左侧菜单的 <strong>PDF 设计器</strong>里配置。<br/>
+        预置任务来自 MySQL；可新增、改时间、启停。保存后调度器会重新加载。
       </div>
     </section>
   </div>
 <script>
 (() => {
+  if (new URLSearchParams(location.search).get('embed') === '1') {
+    document.body.classList.add('embed');
+  }
   const state = { tasks: [], templates: [], current: null };
 
   const $ = id => document.getElementById(id);
@@ -149,7 +156,18 @@ h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); text-transform: uppe
 
   function syncOpenPdf() {
     const tid = $('templateId').value || 'tpl_demo';
-    $('openPdf').href = '/designer?id=' + encodeURIComponent(tid);
+    // 在管理壳内切到 PDF 设计器；直开时带模板 id
+    if (window.parent && window.parent !== window) {
+      $('openPdf').href = '/#/designer';
+      $('openPdf').onclick = (e) => {
+        e.preventDefault();
+        window.parent.location.hash = '#/designer';
+        // 通知父页换模板：通过 query 刷新 iframe 由父页固定 tpl；此处用 sessionStorage
+        try { sessionStorage.setItem('pdf_tpl_id', tid); } catch (_) {}
+      };
+    } else {
+      $('openPdf').href = '/designer?id=' + encodeURIComponent(tid);
+    }
   }
 
   function renderList() {
@@ -203,6 +221,20 @@ h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); text-transform: uppe
     fillForm(t);
     $('id').disabled = false;
     setStatus('编辑新任务，保存后写入 MySQL');
+  };
+
+  $('btnDelete').onclick = async () => {
+    const id = $('id').value.trim();
+    if (!id || !confirm('确认删除任务 ' + id + ' ?')) return;
+    setStatus('删除中…');
+    try {
+      const res = await fetch('/api/tasks/' + encodeURIComponent(id), { method: 'DELETE' });
+      if (!res.ok) throw new Error(await res.text());
+      await load();
+      setStatus('已删除 ' + id);
+    } catch (e) {
+      setStatus('删除失败: ' + e.message);
+    }
   };
 
   $('btnSave').onclick = async () => {

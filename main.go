@@ -14,9 +14,9 @@ import (
 	"pdf-design/internal/api"
 	"pdf-design/internal/config"
 	"pdf-design/internal/db"
+	"pdf-design/internal/schedule"
 	"pdf-design/internal/task"
 	tpl "pdf-design/internal/template"
-	"pdf-design/internal/web"
 )
 
 func main() {
@@ -33,17 +33,42 @@ func main() {
 
 	sqlDB, err := db.Open(ctx, cfg.MySQL)
 	if err != nil {
-		log.Fatalf("database: %v\nHint: start local MySQL and apply migrations/001_init.sql", err)
+		log.Fatalf("database: %v\nHint: start local MySQL and apply migrations/*.sql", err)
 	}
 	defer sqlDB.Close()
 
-	page := &web.StatusPage{DB: sqlDB, Addr: cfg.Server.Addr, Started: time.Now()}
+	taskStore := &task.Store{DB: sqlDB}
 	tplAPI := &api.TemplateAPI{Store: &tpl.Store{DB: sqlDB}}
-	taskAPI := &api.TaskAPI{Store: &task.Store{DB: sqlDB}}
+	sched := schedule.New(taskStore, schedule.StubRunner{})
+	taskAPI := &api.TaskAPI{
+		Store: taskStore,
+		OnChange: func() {
+			if err := sched.Reload(context.Background()); err != nil {
+				log.Printf("schedule reload: %v", err)
+			}
+		},
+	}
+
+	if err := sched.Start(ctx); err != nil {
+		log.Fatalf("schedule: %v", err)
+	}
 
 	mux := http.NewServeMux()
-	mux.Handle("/", page.Handler())
-	mux.Handle("/healthz", page.HealthHandler())
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		http.ServeFile(w, r, "web/static/app.html")
+	})
+	mux.Handle("/healthz", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ok := sqlDB.Ping() == nil
+		w.Header().Set("Content-Type", "application/json")
+		if !ok {
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}
+		fmt.Fprintf(w, `{"ok":%v,"mysql":%v,"service":"pdf-design"}`, ok, ok)
+	}))
 	mux.HandleFunc("/designer", serveFile("web/static/designer.html"))
 	mux.HandleFunc("/tasks", serveFile("web/static/tasks.html"))
 	tplAPI.Register(mux)
@@ -52,8 +77,7 @@ func main() {
 	srv := &http.Server{Addr: cfg.Server.Addr, Handler: mux}
 	go func() {
 		fmt.Printf("mysql ok: %s:%d/%s\n", cfg.MySQL.Host, cfg.MySQL.Port, cfg.MySQL.Database)
-		fmt.Printf("PDF设计器:  http://127.0.0.1%s/designer?id=tpl_demo\n", cfg.Server.Addr)
-		fmt.Printf("任务设计器: http://127.0.0.1%s/tasks\n", cfg.Server.Addr)
+		fmt.Printf("管理后台: http://127.0.0.1%s/\n", cfg.Server.Addr)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("http: %v", err)
 		}

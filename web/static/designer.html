@@ -106,6 +106,8 @@ body {
 .field textarea { min-height: 72px; resize: vertical; }
 .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+body.embed .brand, body.embed .hide-in-embed { display: none !important; }
+body.embed .top { height: 48px; }
 </style>
 </head>
 <body>
@@ -114,8 +116,8 @@ body {
     <input id="tplName" type="text" placeholder="模板名称"/>
     <span class="status" id="status">加载中…</span>
     <div class="spacer"></div>
-    <button class="btn ghost" id="btnHome" type="button">控制台</button>
-    <button class="btn ghost" id="btnTasks" type="button">任务设计器</button>
+    <button class="btn ghost hide-in-embed" id="btnHome" type="button">控制台</button>
+    <button class="btn ghost hide-in-embed" id="btnTasks" type="button">定时任务</button>
     <button class="btn ghost" id="btnDelete" type="button">删除选中</button>
     <button class="btn warn" id="btnSave" type="button">保存到 MySQL</button>
   </header>
@@ -144,6 +146,7 @@ body {
 (() => {
   const A4 = { w: 595, h: 842 };
   const params = new URLSearchParams(location.search);
+  if (params.get('embed') === '1') document.body.classList.add('embed');
   const tplId = params.get('id') || 'tpl_demo';
 
   const state = {

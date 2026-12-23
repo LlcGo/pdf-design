@@ -7,7 +7,7 @@
 | 项 | 决定 |
 |----|------|
 | 使用者 | 本人 |
-| 客户端 | 两个独立页面：**`/designer` PDF 设计器** + **`/tasks` 任务设计器** |
+| 客户端 | 管理后台壳 **`/`**（左菜单）：PDF 设计器 · 定时任务；详见 [ADMIN-UI.md](./ADMIN-UI.md) |
 | 存储 | 本地 **MySQL**；启动时连接并 ping，失败则退出 |
 | 纸张 | A4 竖版，多页 |
 | 图表 | 柱状图、折线图、饼图 |
@@ -131,3 +131,5 @@ PDF 设计器 ──保存──► Template（MySQL）
 - [0002 文档模型与绑定](./adr/0002-document-and-binding.md)
 - [0003 定时任务与投递](./adr/0003-schedule-delivery.md)
 - [0004 MySQL 与任务设计器](./adr/0004-mysql-and-task-designer.md)
+- [0005 管理后台左菜单壳](./adr/0005-admin-shell.md)
+- [ADMIN-UI 详细设计](./ADMIN-UI.md)

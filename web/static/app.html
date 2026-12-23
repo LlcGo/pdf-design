@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>pdf-design 管理后台</title>
+<style>
+:root {
+  --side: #1b2a24;
+  --side-text: #c5d4cc;
+  --side-active: #2d4a3e;
+  --accent: #3d8f6e;
+  --bg: #f0f2f1;
+  --ink: #1a1f1c;
+  --muted: #6a746e;
+  --top: #ffffff;
+  --line: #e2e8e4;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  display: flex;
+  overflow: hidden;
+}
+.sidebar {
+  width: 220px;
+  background: var(--side);
+  color: var(--side-text);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+.logo {
+  padding: 22px 20px 18px;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  color: #fff;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+.logo span { display: block; font-size: 11px; font-weight: 500; color: var(--side-text); margin-top: 6px; letter-spacing: 0; }
+.nav { padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; }
+.nav a {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px; border-radius: 8px;
+  color: var(--side-text); text-decoration: none; font-size: 14px; font-weight: 600;
+}
+.nav a:hover { background: rgba(255,255,255,.06); color: #fff; }
+.nav a.active { background: var(--side-active); color: #fff; box-shadow: inset 3px 0 0 var(--accent); }
+.nav .ico {
+  width: 18px; height: 18px; border-radius: 4px; background: rgba(255,255,255,.12);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 11px;
+}
+.side-foot {
+  margin-top: auto; padding: 16px 18px; font-size: 11px; color: rgba(197,212,204,.7);
+  border-top: 1px solid rgba(255,255,255,.08); line-height: 1.5;
+}
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.topbar {
+  height: 52px; background: var(--top); border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; padding: 0 20px; gap: 12px; flex-shrink: 0;
+}
+.topbar h1 { margin: 0; font-size: 16px; font-weight: 700; }
+.topbar .sub { color: var(--muted); font-size: 12px; }
+.frame-wrap { flex: 1; min-height: 0; background: var(--bg); }
+.frame-wrap iframe {
+  width: 100%; height: 100%; border: 0; display: block; background: #fff;
+}
+</style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="logo">
+      pdf-design
+      <span>管理后台</span>
+    </div>
+    <nav class="nav">
+      <a href="#/designer" data-route="designer"><span class="ico">P</span>PDF 设计器</a>
+      <a href="#/tasks" data-route="tasks"><span class="ico">T</span>定时任务</a>
+    </nav>
+    <div class="side-foot">
+      模板与任务存 MySQL<br/>
+      任务可设 cron / 启停
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <h1 id="title">PDF 设计器</h1>
+      <span class="sub" id="subtitle">版式与数据绑定</span>
+    </header>
+    <div class="frame-wrap">
+      <iframe id="frame" title="content" src="about:blank"></iframe>
+    </div>
+  </div>
+<script>
+(() => {
+  const routes = {
+    designer: {
+      title: 'PDF 设计器',
+      subtitle: '拖拽组件 · 配置 binding · 保存模板',
+      src: '/designer?embed=1&id=tpl_demo',
+    },
+    tasks: {
+      title: '定时任务',
+      subtitle: 'MySQL 预制任务 · 新增 · 设置 cron 时间',
+      src: '/tasks?embed=1',
+    },
+  };
+
+  const frame = document.getElementById('frame');
+  const title = document.getElementById('title');
+  const subtitle = document.getElementById('subtitle');
+
+  function current() {
+    const h = (location.hash || '#/designer').replace(/^#\/?/, '');
+    return routes[h] ? h : 'designer';
+  }
+
+  function designerSrc() {
+    let id = 'tpl_demo';
+    try {
+      const saved = sessionStorage.getItem('pdf_tpl_id');
+      if (saved) id = saved;
+    } catch (_) {}
+    return '/designer?embed=1&id=' + encodeURIComponent(id);
+  }
+
+  function go() {
+    const key = current();
+    const r = { ...routes[key] };
+    if (key === 'designer') r.src = designerSrc();
+    title.textContent = r.title;
+    subtitle.textContent = r.subtitle;
+    document.querySelectorAll('.nav a').forEach(a => {
+      a.classList.toggle('active', a.dataset.route === key);
+    });
+    if (frame.dataset.src !== r.src) {
+      frame.dataset.src = r.src;
+      frame.src = r.src;
+    }
+  }
+
+  window.addEventListener('hashchange', go);
+  if (!location.hash) location.hash = '#/designer';
+  else go();
+})();
+</script>
+</body>
+</html>

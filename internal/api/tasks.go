@@ -9,7 +9,8 @@ import (
 )
 
 type TaskAPI struct {
-	Store *task.Store
+	Store    *task.Store
+	OnChange func() // optional: reload scheduler after save/delete
 }
 
 func (a *TaskAPI) Register(mux *http.ServeMux) {
@@ -38,6 +39,9 @@ func (a *TaskAPI) collection(w http.ResponseWriter, r *http.Request) {
 		if err := a.Store.Upsert(r.Context(), rec); err != nil {
 			writeErr(w, http.StatusBadRequest, err)
 			return
+		}
+		if a.OnChange != nil {
+			a.OnChange()
 		}
 		writeJSON(w, http.StatusOK, rec)
 	default:
@@ -74,7 +78,19 @@ func (a *TaskAPI) item(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusBadRequest, err)
 			return
 		}
+		if a.OnChange != nil {
+			a.OnChange()
+		}
 		writeJSON(w, http.StatusOK, rec)
+	case http.MethodDelete:
+		if err := a.Store.Delete(r.Context(), id); err != nil {
+			writeErr(w, http.StatusInternalServerError, err)
+			return
+		}
+		if a.OnChange != nil {
+			a.OnChange()
+		}
+		writeJSON(w, http.StatusOK, map[string]string{"ok": "deleted"})
 	default:
 		w.WriteHeader(http.StatusMethodNotAllowed)
 	}

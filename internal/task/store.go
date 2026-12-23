@@ -56,6 +56,52 @@ func (s *Store) Get(ctx context.Context, id string) (*Record, error) {
 	return &r, nil
 }
 
+func (s *Store) ListEnabled(ctx context.Context) ([]Record, error) {
+	rows, err := s.DB.QueryContext(ctx, `
+		SELECT id, name, template_id, data_source_id, delivery_json, cron_expr, enabled, updated_at
+		FROM tasks WHERE enabled = 1 AND cron_expr <> '' ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Record
+	for rows.Next() {
+		r, err := scan(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) Delete(ctx context.Context, id string) error {
+	_, err := s.DB.ExecContext(ctx, `DELETE FROM tasks WHERE id = ?`, id)
+	return err
+}
+
+func (s *Store) StartRun(ctx context.Context, taskID string) (int64, error) {
+	res, err := s.DB.ExecContext(ctx, `
+		INSERT INTO task_runs (task_id, status) VALUES (?, 'running')`, taskID)
+	if err != nil {
+		return 0, err
+	}
+	return res.LastInsertId()
+}
+
+func (s *Store) FinishRun(ctx context.Context, runID int64, runErr error) error {
+	status := "success"
+	var msg any
+	if runErr != nil {
+		status = "failed"
+		msg = runErr.Error()
+	}
+	_, err := s.DB.ExecContext(ctx, `
+		UPDATE task_runs SET status = ?, error_message = ?, finished_at = CURRENT_TIMESTAMP(3)
+		WHERE id = ?`, status, msg, runID)
+	return err
+}
+
 func (s *Store) Upsert(ctx context.Context, r Record) error {
 	if r.ID == "" || r.Name == "" || r.TemplateID == "" {
 		return fmt.Errorf("id, name, templateId are required")
