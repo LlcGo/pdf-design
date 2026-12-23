@@ -6,15 +6,17 @@
 <title>PDF 设计器</title>
 <style>
 :root {
-  --bg: #e8e2d6;
-  --panel: #fffdf8;
-  --ink: #1a1814;
-  --muted: #6d665b;
-  --line: #d5cdbf;
+  --bg: #d8dde2;
+  --panel: #f7f8fa;
+  --ink: #1c2430;
+  --muted: #6b7785;
+  --line: #d0d7de;
   --accent: #0f4c5c;
   --accent2: #c45c26;
   --sel: #2f6fed;
   --page: #ffffff;
+  --margin: #e8f0fe;
+  --guide: #93c5fd;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -27,83 +29,196 @@ body {
   overflow: hidden;
 }
 .top {
-  height: 56px;
+  height: 52px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 16px;
-  background: var(--panel);
+  gap: 10px;
+  padding: 0 14px;
+  background: #fff;
   border-bottom: 1px solid var(--line);
 }
-.top .brand { font-weight: 800; letter-spacing: 0.04em; color: var(--accent); }
+.top .brand { font-weight: 800; color: var(--accent); }
 .top input[type=text] {
-  border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 180px;
-  background: #fff; font-size: 14px;
+  border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-width: 160px;
+  background: #fff; font-size: 13px;
 }
 .top .spacer { flex: 1; }
 .btn {
-  border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer;
+  border: 0; border-radius: 8px; padding: 7px 12px; font-weight: 600; cursor: pointer;
   background: var(--accent); color: #fff; font-size: 13px;
 }
-.btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+.btn.ghost { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
 .btn.warn { background: var(--accent2); }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.status { font-size: 12px; color: var(--muted); min-width: 120px; }
-.layout { flex: 1; display: grid; grid-template-columns: 220px 1fr 280px; min-height: 0; }
+.btn.on { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+.status { font-size: 12px; color: var(--muted); min-width: 100px; }
+.layout { flex: 1; display: grid; grid-template-columns: 232px 1fr 300px; min-height: 0; }
 .panel {
   background: var(--panel);
   border-right: 1px solid var(--line);
-  padding: 14px;
+  padding: 12px;
   overflow: auto;
 }
 .panel.right { border-right: 0; border-left: 1px solid var(--line); }
-.panel h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.panel h3 { margin: 0 0 10px; font-size: 12px; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; }
 .palette { display: grid; gap: 8px; }
 .palette button {
-  text-align: left; padding: 12px 12px; border-radius: 10px; border: 1px dashed var(--line);
-  background: #fff; cursor: grab; font-size: 14px; font-weight: 600;
+  text-align: left; padding: 10px; border-radius: 10px; border: 1px solid var(--line);
+  background: #fff; cursor: grab; font-size: 13px; font-weight: 700;
+  display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center;
 }
+.palette button:hover { border-color: var(--accent); box-shadow: 0 4px 14px rgba(15,76,92,.08); }
 .palette button:active { cursor: grabbing; }
-.palette button small { display: block; font-weight: 400; color: var(--muted); margin-top: 4px; font-size: 12px; }
-.hint { margin-top: 14px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.palette .thumb {
+  width: 44px; height: 36px; border-radius: 6px; background: #f1f5f9;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.palette .thumb svg { width: 40px; height: 30px; }
+.palette .meta small { display: block; font-weight: 400; color: var(--muted); margin-top: 3px; font-size: 11px; }
+.hint { margin-top: 12px; font-size: 12px; color: var(--muted); line-height: 1.55; }
+
 .stage-wrap {
-  overflow: auto; padding: 28px; display: flex; justify-content: center; align-items: flex-start;
+  overflow: auto; padding: 24px 28px 40px;
+  display: flex; justify-content: center; align-items: flex-start;
   background:
-    linear-gradient(90deg, rgba(0,0,0,.03) 1px, transparent 1px) 0 0 / 20px 20px,
-    linear-gradient(rgba(0,0,0,.03) 1px, transparent 1px) 0 0 / 20px 20px,
-    #d9d2c5;
+    radial-gradient(circle at 1px 1px, rgba(0,0,0,.08) 1px, transparent 0) 0 0 / 16px 16px,
+    #c9d0d8;
+}
+.stage-inner { position: relative; }
+
+/* rulers */
+.ruler-x, .ruler-y {
+  position: absolute; background: #eef2f6; color: #64748b; font-size: 9px;
+  z-index: 2; pointer-events: none;
+}
+.ruler-x {
+  left: 24px; top: 0; width: 595px; height: 24px;
+  border: 1px solid #cbd5e1; border-bottom: 0;
+}
+.ruler-y {
+  left: 0; top: 24px; width: 24px; height: 842px;
+  border: 1px solid #cbd5e1; border-right: 0;
+}
+.ruler-x .tick, .ruler-y .tick { position: absolute; }
+.ruler-x .tick { top: 0; height: 100%; border-left: 1px solid #94a3b8; padding-left: 2px; padding-top: 2px; }
+.ruler-y .tick { left: 0; width: 100%; border-top: 1px solid #94a3b8; padding-top: 1px; padding-left: 1px; writing-mode: vertical-lr; }
+
+.page-shell {
+  margin: 24px 0 0 24px;
+  position: relative;
 }
 .page {
   width: 595px; height: 842px; background: var(--page);
-  box-shadow: 0 18px 50px rgba(0,0,0,.18);
-  position: relative; border: 1px solid #cfc7b8;
+  box-shadow: 0 12px 40px rgba(15,23,42,.22);
+  position: relative; border: 1px solid #94a3b8;
+  overflow: hidden;
 }
+.page-grid {
+  position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background-image:
+    linear-gradient(to right, rgba(148,163,184,.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148,163,184,.22) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.page-margin {
+  position: absolute; inset: 36px; border: 1px dashed rgba(59,130,246,.45);
+  background: linear-gradient(180deg, rgba(239,246,255,.35), transparent 40%);
+  pointer-events: none; z-index: 0;
+}
+.page-empty {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  color: #64748b; text-align: center; padding: 40px;
+}
+.page-empty .box {
+  border: 2px dashed #94a3b8; border-radius: 16px; padding: 28px 32px;
+  background: rgba(255,255,255,.72); max-width: 320px;
+}
+.page-empty strong { display: block; font-size: 15px; color: #334155; margin-bottom: 8px; }
+.page-empty span { font-size: 13px; line-height: 1.6; }
+.page.has-items .page-empty { display: none; }
+
 .comp {
-  position: absolute; border: 1px solid transparent; padding: 4px 6px;
-  background: rgba(15,76,92,.04); overflow: hidden; user-select: none;
-  cursor: move;
+  position: absolute; border: 1px solid #cbd5e1; border-radius: 4px;
+  background: #fff; overflow: hidden; user-select: none; cursor: move; z-index: 3;
+  box-shadow: 0 1px 2px rgba(15,23,42,.06);
 }
-.comp.selected { border: 1.5px solid var(--sel); box-shadow: 0 0 0 3px rgba(47,111,237,.15); z-index: 5; }
-.comp .label { font-size: 11px; color: var(--muted); pointer-events: none; }
-.comp .body { pointer-events: none; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+.comp.selected {
+  border: 1.5px solid var(--sel);
+  box-shadow: 0 0 0 3px rgba(47,111,237,.18);
+  z-index: 6;
+}
+.comp .tag {
+  position: absolute; left: 0; top: 0; z-index: 2;
+  font-size: 10px; font-weight: 700; color: #fff; background: #64748b;
+  padding: 1px 6px; border-bottom-right-radius: 4px; pointer-events: none;
+}
+.comp.selected .tag { background: var(--sel); }
+.comp .body {
+  pointer-events: none; height: 100%; width: 100%;
+  padding: 14px 8px 8px; box-sizing: border-box;
+}
+body.preview-mode .comp { border-color: transparent; box-shadow: none; cursor: default; }
+body.preview-mode .comp .tag,
+body.preview-mode .handle,
+body.preview-mode .page-grid,
+body.preview-mode .page-margin,
+body.preview-mode .page-empty,
+body.preview-mode .ruler-x,
+body.preview-mode .ruler-y { display: none !important; }
+body.preview-mode .comp.selected { box-shadow: none; border-color: transparent; }
+
+.comp.text .body {
+  display: flex; align-items: center;
+  font-weight: 600; color: #0f172a; line-height: 1.35;
+  white-space: pre-wrap; word-break: break-word; padding-top: 16px;
+}
+.comp.list .body { padding: 16px 8px 8px; }
+.comp.list table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.comp.list th {
+  background: #0f4c5c; color: #fff; text-align: left; padding: 5px 6px; font-weight: 600;
+}
+.comp.list td { border: 1px solid #e2e8f0; padding: 5px 6px; color: #334155; }
+.comp.list tr:nth-child(even) td { background: #f8fafc; }
+.comp.pageNumber .body {
+  display: flex; align-items: center; justify-content: center;
+  color: #64748b; font-size: 12px; letter-spacing: 0.04em;
+}
 .comp.chart .body {
-  height: calc(100% - 16px); display: flex; align-items: center; justify-content: center;
-  border: 1px dashed #9bb; border-radius: 6px; background: #f7fbfd; font-weight: 700; color: var(--accent);
+  padding: 18px 10px 6px; display: flex; flex-direction: column; gap: 2px;
+  background: linear-gradient(180deg, #f8fafc, #fff);
 }
-.comp.list .body table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.comp.list .body th, .comp.list .body td { border: 1px solid #ddd; padding: 3px 5px; }
-.comp.pageNumber .body { text-align: center; color: var(--muted); }
+.comp.chart .chart-title {
+  font-size: 12px; font-weight: 700; color: #0f172a; text-align: center; flex: 0 0 auto;
+}
+.comp.chart .chart-svg {
+  flex: 1 1 auto; width: 100%; min-height: 70px; position: relative;
+}
+.comp.chart .chart-svg svg {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+}
+
 .handle {
   position: absolute; right: -5px; bottom: -5px; width: 12px; height: 12px;
-  background: var(--sel); border-radius: 2px; cursor: nwse-resize;
+  background: var(--sel); border-radius: 2px; cursor: nwse-resize; z-index: 7;
 }
+.drop-ghost {
+  position: absolute; border: 2px dashed var(--sel); background: rgba(47,111,237,.08);
+  pointer-events: none; z-index: 8; border-radius: 4px;
+}
+.pos-badge {
+  position: absolute; right: 8px; bottom: 8px; z-index: 9;
+  background: rgba(15,23,42,.78); color: #fff; font-size: 11px;
+  padding: 4px 8px; border-radius: 6px; pointer-events: none; display: none;
+}
+.pos-badge.show { display: block; }
+
 .field { margin-bottom: 12px; }
 .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
 .field input, .field select, .field textarea {
   width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px;
   font: inherit; background: #fff;
 }
-.field textarea { min-height: 72px; resize: vertical; }
+.field textarea { min-height: 64px; resize: vertical; }
 .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 body.embed .brand, body.embed .hide-in-embed { display: none !important; }
@@ -116,38 +231,61 @@ body.embed .top { height: 48px; }
     <input id="tplName" type="text" placeholder="模板名称"/>
     <span class="status" id="status">加载中…</span>
     <div class="spacer"></div>
+    <button class="btn ghost" id="btnPreview" type="button">预览成品效果</button>
     <button class="btn ghost hide-in-embed" id="btnHome" type="button">控制台</button>
-    <button class="btn ghost hide-in-embed" id="btnTasks" type="button">定时任务</button>
     <button class="btn ghost" id="btnDelete" type="button">删除选中</button>
     <button class="btn warn" id="btnSave" type="button">保存到 MySQL</button>
   </header>
   <div class="layout">
     <aside class="panel">
-      <h3>组件库 · 点击或拖到画布</h3>
-      <div class="palette" id="palette">
-        <button type="button" draggable="true" data-type="text">文本<small>标题 / 段落，可绑字段</small></button>
-        <button type="button" draggable="true" data-type="list">列表<small>表格行，绑数组</small></button>
-        <button type="button" draggable="true" data-type="chart-bar">柱状图<small>chart · bar</small></button>
-        <button type="button" draggable="true" data-type="chart-line">折线图<small>chart · line</small></button>
-        <button type="button" draggable="true" data-type="chart-pie">饼图<small>chart · pie</small></button>
-        <button type="button" draggable="true" data-type="pageNumber">页码<small>自动 {page}/{pages}</small></button>
-      </div>
-      <p class="hint">本页：版式 + 数据绑定（binding）。定时/投递去「任务设计器」，用模板 ID 关联。操作：点组件库添加 · 拖动画布 · 右下角缩放 · Delete 删除 · 保存。</p>
+      <h3>组件库 · 拖到画布即见预览</h3>
+      <div class="palette" id="palette"></div>
+      <p class="hint">画布有页边距虚线与 20pt 网格，移动时自动吸附。点「预览成品效果」可隐藏辅助线，看接近导出的样子。</p>
     </aside>
     <main class="stage-wrap" id="stageWrap">
-      <div class="page" id="page"></div>
+      <div class="stage-inner">
+        <div class="ruler-x" id="rulerX"></div>
+        <div class="ruler-y" id="rulerY"></div>
+        <div class="page-shell">
+          <div class="page" id="page">
+            <div class="page-grid"></div>
+            <div class="page-margin"></div>
+            <div class="page-empty">
+              <div class="box">
+                <strong>空白 A4 画布</strong>
+                <span>从左侧拖入文本 / 列表 / 柱状图 / 折线图 / 饼图。<br/>组件会显示接近最终 PDF 的预览样式。</span>
+              </div>
+            </div>
+            <div class="pos-badge" id="posBadge"></div>
+          </div>
+        </div>
+      </div>
     </main>
     <aside class="panel right">
       <h3>属性面板</h3>
-      <div id="props"><p class="empty">选中画布上的组件后在此编辑</p></div>
+      <div id="props"><p class="empty">选中组件后编辑位置、样式与数据绑定</p></div>
     </aside>
   </div>
 <script>
 (() => {
   const A4 = { w: 595, h: 842 };
+  const MARGIN = 36;
+  const GRID = 10;
   const params = new URLSearchParams(location.search);
   if (params.get('embed') === '1') document.body.classList.add('embed');
   const tplId = params.get('id') || 'tpl_demo';
+
+  const SAMPLE = {
+    bar: [42, 68, 55, 80, 36, 72],
+    line: [30, 48, 40, 70, 58, 85],
+    pie: [35, 25, 20, 20],
+    list: [
+      ['华东', '128,400'],
+      ['华南', '96,200'],
+      ['华北', '84,650'],
+      ['西南', '61,080'],
+    ],
+  };
 
   const state = {
     id: tplId,
@@ -156,6 +294,7 @@ body.embed .top { height: 48px; }
     orientation: 'portrait',
     components: [],
     selectedId: null,
+    preview: false,
   };
 
   const el = {
@@ -163,57 +302,185 @@ body.embed .top { height: 48px; }
     props: document.getElementById('props'),
     status: document.getElementById('status'),
     name: document.getElementById('tplName'),
+    pos: document.getElementById('posBadge'),
+    previewBtn: document.getElementById('btnPreview'),
   };
 
-  function uid() {
-    return 'c_' + Math.random().toString(36).slice(2, 9);
+  function uid() { return 'c_' + Math.random().toString(36).slice(2, 9); }
+  function snap(n) { return Math.round(n / GRID) * GRID; }
+  function setStatus(msg) { el.status.textContent = msg; }
+
+  const ICON = {
+    text: `<svg viewBox="0 0 40 30"><rect x="4" y="8" width="32" height="3" fill="#0f4c5c"/><rect x="4" y="14" width="24" height="2.5" fill="#94a3b8"/><rect x="4" y="20" width="28" height="2.5" fill="#94a3b8"/></svg>`,
+    list: `<svg viewBox="0 0 40 30"><rect x="3" y="5" width="34" height="6" fill="#0f4c5c"/><rect x="3" y="12" width="34" height="5" fill="#e2e8f0"/><rect x="3" y="18" width="34" height="5" fill="#f8fafc" stroke="#cbd5e1"/><rect x="3" y="24" width="34" height="4" fill="#e2e8f0"/></svg>`,
+    'chart-bar': `<svg viewBox="0 0 40 30"><rect x="6" y="14" width="5" height="12" fill="#3b82f6"/><rect x="14" y="8" width="5" height="18" fill="#0ea5e9"/><rect x="22" y="11" width="5" height="15" fill="#6366f1"/><rect x="30" y="6" width="5" height="20" fill="#14b8a6"/></svg>`,
+    'chart-line': `<svg viewBox="0 0 40 30" fill="none"><polyline points="5,22 12,16 18,18 25,10 35,8" stroke="#2563eb" stroke-width="2"/><circle cx="5" cy="22" r="1.6" fill="#2563eb"/><circle cx="25" cy="10" r="1.6" fill="#2563eb"/><circle cx="35" cy="8" r="1.6" fill="#2563eb"/></svg>`,
+    'chart-pie': `<svg viewBox="0 0 40 30"><circle cx="20" cy="15" r="11" fill="#e2e8f0"/><path d="M20 15 L20 4 A11 11 0 0 1 30.5 20 Z" fill="#3b82f6"/><path d="M20 15 L30.5 20 A11 11 0 0 1 12 24.5 Z" fill="#14b8a6"/><path d="M20 15 L12 24.5 A11 11 0 0 1 20 4 Z" fill="#f59e0b"/></svg>`,
+    pageNumber: `<svg viewBox="0 0 40 30"><text x="20" y="18" text-anchor="middle" font-size="10" fill="#64748b">1 / 3</text></svg>`,
+  };
+
+  const PALETTE = [
+    { type: 'text', title: '文本', desc: '标题 / 段落' },
+    { type: 'list', title: '列表', desc: '表格预览行' },
+    { type: 'chart-bar', title: '柱状图', desc: '条形对比' },
+    { type: 'chart-line', title: '折线图', desc: '趋势曲线' },
+    { type: 'chart-pie', title: '饼图', desc: '占比扇区' },
+    { type: 'pageNumber', title: '页码', desc: '{page}/{pages}' },
+  ];
+
+  function buildPalette() {
+    const root = document.getElementById('palette');
+    root.innerHTML = PALETTE.map(p => `
+      <button type="button" draggable="true" data-type="${p.type}">
+        <span class="thumb">${ICON[p.type]}</span>
+        <span class="meta">${p.title}<small>${p.desc}</small></span>
+      </button>`).join('');
+  }
+
+  function buildRulers() {
+    const rx = document.getElementById('rulerX');
+    const ry = document.getElementById('rulerY');
+    let hx = '', hy = '';
+    for (let i = 0; i <= A4.w; i += 50) {
+      hx += `<span class="tick" style="left:${i}px">${i}</span>`;
+    }
+    for (let i = 0; i <= A4.h; i += 50) {
+      hy += `<span class="tick" style="top:${i}px">${i}</span>`;
+    }
+    rx.innerHTML = hx;
+    ry.innerHTML = hy;
   }
 
   function defaults(type) {
-    const base = { id: uid(), type, frame: { x: 40, y: 40, w: 200, h: 40 }, props: {}, binding: {} };
+    const base = { id: uid(), type, frame: { x: MARGIN, y: MARGIN, w: 200, h: 40 }, props: {}, binding: {} };
     if (type === 'text') {
-      base.frame = { x: 48, y: 48, w: 400, h: 36 };
-      base.props = { text: '双击或在右侧改文字', fontSize: 16 };
-      base.binding = { text: '' };
+      base.frame = { x: MARGIN, y: MARGIN, w: 400, h: 40 };
+      base.props = { text: '销售周报标题', fontSize: 18 };
+      base.binding = { text: 'meta.title' };
     } else if (type === 'list') {
-      base.frame = { x: 48, y: 320, w: 500, h: 180 };
-      base.props = { columns: ['name', 'amount'] };
-      base.binding = { rows: 'items' };
+      base.frame = { x: MARGIN, y: 420, w: 520, h: 160 };
+      base.props = { columns: ['区域', '金额'] };
+      base.binding = { rows: 'sales.items' };
     } else if (type.startsWith('chart-')) {
       const chartType = type.split('-')[1];
+      const titles = { bar: '销售额柱状图', line: '趋势折线图', pie: '占比饼图' };
       base.type = 'chart';
-      base.frame = { x: 48, y: 100, w: 500, h: 200 };
-      base.props = { chartType, title: chartType.toUpperCase() };
-      base.binding = { labels: 'labels', series: 'series' };
+      base.frame = { x: MARGIN, y: 100, w: 520, h: 220 };
+      base.props = { chartType, title: titles[chartType] || chartType };
+      base.binding = { labels: 'sales.labels', series: 'sales.series' };
     } else if (type === 'pageNumber') {
-      base.frame = { x: 247, y: 800, w: 100, h: 24 };
+      base.frame = { x: 247, y: 780, w: 100, h: 28 };
       base.props = { format: '{page} / {pages}' };
     }
     return base;
   }
 
-  function setStatus(msg) { el.status.textContent = msg; }
+  function chartSVG(kind, w, h) {
+    const pad = 8;
+    if (kind === 'bar') {
+      const data = SAMPLE.bar;
+      const max = Math.max(...data);
+      const bw = (w - pad * 2) / data.length * 0.55;
+      const gap = (w - pad * 2) / data.length;
+      const bars = data.map((v, i) => {
+        const bh = (v / max) * (h - 28);
+        const x = pad + i * gap + (gap - bw) / 2;
+        const y = h - 12 - bh;
+        const colors = ['#3b82f6','#0ea5e9','#6366f1','#14b8a6','#f59e0b','#ef4444'];
+        return `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="2" fill="${colors[i%colors.length]}"/>`;
+      }).join('');
+      return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${bars}
+        <line x1="${pad}" y1="${h-12}" x2="${w-pad}" y2="${h-12}" stroke="#cbd5e1" stroke-width="1"/>
+      </svg>`;
+    }
+    if (kind === 'line') {
+      const data = SAMPLE.line;
+      const max = Math.max(...data), min = Math.min(...data);
+      const pts = data.map((v, i) => {
+        const x = pad + (i / (data.length - 1)) * (w - pad * 2);
+        const y = h - 14 - ((v - min) / (max - min || 1)) * (h - 30);
+        return [x, y];
+      });
+      const poly = pts.map(p => p.join(',')).join(' ');
+      const dots = pts.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.5" fill="#2563eb"/>`).join('');
+      const area = `${pts[0][0]},${h-14} ${poly} ${pts[pts.length-1][0]},${h-14}`;
+      return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+        <polygon points="${area}" fill="rgba(37,99,235,.12)"/>
+        <polyline points="${poly}" fill="none" stroke="#2563eb" stroke-width="2.2"/>
+        ${dots}
+        <line x1="${pad}" y1="${h-14}" x2="${w-pad}" y2="${h-14}" stroke="#cbd5e1"/>
+      </svg>`;
+    }
+    // pie
+    const data = SAMPLE.pie;
+    const sum = data.reduce((a,b)=>a+b,0);
+    const colors = ['#3b82f6','#14b8a6','#f59e0b','#a855f7'];
+    const cx = w/2, cy = h/2, r = Math.min(w,h)/2 - 8;
+    let angle = -Math.PI/2;
+    const paths = data.map((v, i) => {
+      const a0 = angle;
+      const a1 = angle + (v/sum)*Math.PI*2;
+      angle = a1;
+      const x0 = cx + r*Math.cos(a0), y0 = cy + r*Math.sin(a0);
+      const x1 = cx + r*Math.cos(a1), y1 = cy + r*Math.sin(a1);
+      const large = (a1-a0) > Math.PI ? 1 : 0;
+      return `<path d="M ${cx} ${cy} L ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1} Z" fill="${colors[i]}"/>`;
+    }).join('');
+    return `<svg viewBox="0 0 ${w} ${h}">${paths}<circle cx="${cx}" cy="${cy}" r="${r*0.42}" fill="#fff"/></svg>`;
+  }
+
+  function typeLabel(c) {
+    if (c.type === 'chart') {
+      return ({ bar:'柱状图', line:'折线图', pie:'饼图' })[c.props.chartType] || '图表';
+    }
+    return ({ text:'文本', list:'列表', pageNumber:'页码' })[c.type] || c.type;
+  }
+
+  function previewHTML(c) {
+    if (c.type === 'text') {
+      return `<div style="font-size:${c.props.fontSize||16}px">${escapeHtml(c.props.text || '')}</div>`;
+    }
+    if (c.type === 'pageNumber') {
+      return escapeHtml((c.props.format || '{page} / {pages}').replace('{page}','1').replace('{pages}','1'));
+    }
+    if (c.type === 'chart') {
+      const kind = c.props.chartType || 'bar';
+      // viewBox units — SVG stretches to fill .chart-svg box
+      return `<div class="chart-title">${escapeHtml(c.props.title || typeLabel(c))}</div>
+        <div class="chart-svg">${chartSVG(kind, 320, 140)}</div>`;
+    }
+    if (c.type === 'list') {
+      const cols = c.props.columns || ['列1','列2'];
+      const head = cols.map(x => `<th>${escapeHtml(x)}</th>`).join('');
+      const rows = SAMPLE.list.map(r => `<tr>${cols.map((_,i)=>`<td>${escapeHtml(r[i]||'—')}</td>`).join('')}</tr>`).join('');
+      return `<table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+    }
+    return '';
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
 
   function render() {
-    el.page.innerHTML = '';
+    // keep chrome layers
+    const keep = ['.page-grid','.page-margin','.page-empty','.pos-badge'];
+    [...el.page.children].forEach(ch => {
+      if (!keep.some(sel => ch.matches(sel))) ch.remove();
+    });
+    el.page.classList.toggle('has-items', state.components.length > 0);
+
     state.components.forEach(c => {
       const node = document.createElement('div');
-      node.className = 'comp ' + (c.type === 'chart' ? 'chart' : c.type) + (c.id === state.selectedId ? ' selected' : '');
+      const kind = c.type === 'chart' ? 'chart' : c.type;
+      node.className = 'comp ' + kind + (c.id === state.selectedId ? ' selected' : '');
       node.dataset.id = c.id;
       Object.assign(node.style, {
         left: c.frame.x + 'px', top: c.frame.y + 'px',
         width: c.frame.w + 'px', height: c.frame.h + 'px',
-        fontSize: (c.props.fontSize || 14) + 'px',
       });
-      const label = document.createElement('div');
-      label.className = 'label';
-      label.textContent = c.type === 'chart' ? ('chart:' + (c.props.chartType || 'bar')) : c.type;
-      const body = document.createElement('div');
-      body.className = 'body';
-      body.innerHTML = previewHTML(c);
-      node.appendChild(label);
-      node.appendChild(body);
-      if (c.id === state.selectedId) {
+      node.innerHTML = `<div class="tag">${typeLabel(c)}</div><div class="body">${previewHTML(c)}</div>`;
+      if (c.id === state.selectedId && !state.preview) {
         const h = document.createElement('div');
         h.className = 'handle';
         node.appendChild(h);
@@ -223,39 +490,24 @@ body.embed .top { height: 48px; }
     renderProps();
   }
 
-  function previewHTML(c) {
-    if (c.type === 'text') return escapeHtml(c.props.text || '');
-    if (c.type === 'pageNumber') return escapeHtml(c.props.format || '{page} / {pages}');
-    if (c.type === 'chart') return escapeHtml((c.props.title || c.props.chartType || 'chart') + ' 预览');
-    if (c.type === 'list') {
-      const cols = c.props.columns || [];
-      const head = cols.map(x => `<th>${escapeHtml(x)}</th>`).join('');
-      const row = cols.map(() => '<td>—</td>').join('');
-      return `<table><thead><tr>${head}</tr></thead><tbody><tr>${row}</tr><tr>${row}</tr></tbody></table>`;
-    }
-    return '';
-  }
-
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-  }
-
   function renderProps() {
     const c = state.components.find(x => x.id === state.selectedId);
-    if (!c) {
-      el.props.innerHTML = '<p class="empty">选中画布上的组件后在此编辑</p>';
+    if (!c || state.preview) {
+      el.props.innerHTML = state.preview
+        ? '<p class="empty">预览模式中 · 再点一次「预览成品效果」退出</p>'
+        : '<p class="empty">选中组件后编辑位置、样式与数据绑定</p>';
       return;
     }
     el.props.innerHTML = `
-      <div class="field"><label>类型</label><input value="${c.type}" disabled/></div>
+      <div class="field"><label>类型</label><input value="${typeLabel(c)}" disabled/></div>
       <div class="row2">
-        <div class="field"><label>X</label><input data-k="x" type="number" value="${c.frame.x}"/></div>
-        <div class="field"><label>Y</label><input data-k="y" type="number" value="${c.frame.y}"/></div>
-        <div class="field"><label>宽</label><input data-k="w" type="number" value="${c.frame.w}"/></div>
-        <div class="field"><label>高</label><input data-k="h" type="number" value="${c.frame.h}"/></div>
+        <div class="field"><label>X</label><input data-k="x" type="number" step="${GRID}" value="${c.frame.x}"/></div>
+        <div class="field"><label>Y</label><input data-k="y" type="number" step="${GRID}" value="${c.frame.y}"/></div>
+        <div class="field"><label>宽</label><input data-k="w" type="number" step="${GRID}" value="${c.frame.w}"/></div>
+        <div class="field"><label>高</label><input data-k="h" type="number" step="${GRID}" value="${c.frame.h}"/></div>
       </div>
       ${c.type === 'text' ? `
-        <div class="field"><label>文字</label><textarea data-p="text">${escapeHtml(c.props.text || '')}</textarea></div>
+        <div class="field"><label>文字（预览所见即所得）</label><textarea data-p="text">${escapeHtml(c.props.text || '')}</textarea></div>
         <div class="field"><label>字号</label><input data-p="fontSize" type="number" value="${c.props.fontSize || 14}"/></div>
         <div class="field"><label>绑定路径 text</label><input data-b="text" value="${escapeHtml(c.binding.text || '')}" placeholder="meta.title"/></div>
       ` : ''}
@@ -281,7 +533,7 @@ body.embed .top { height: 48px; }
     `;
     el.props.querySelectorAll('[data-k]').forEach(inp => {
       inp.addEventListener('change', () => {
-        c.frame[inp.dataset.k] = Number(inp.value) || 0;
+        c.frame[inp.dataset.k] = snap(Number(inp.value) || 0);
         render();
       });
     });
@@ -294,7 +546,7 @@ body.embed .top { height: 48px; }
         render();
       };
       inp.addEventListener('change', apply);
-      if (inp.tagName === 'TEXTAREA') inp.addEventListener('input', apply);
+      if (inp.tagName === 'TEXTAREA' || inp.tagName === 'INPUT') inp.addEventListener('input', apply);
     });
     el.props.querySelectorAll('[data-b]').forEach(inp => {
       inp.addEventListener('change', () => {
@@ -307,37 +559,74 @@ body.embed .top { height: 48px; }
   function addComponent(type, at) {
     const c = defaults(type);
     if (at) {
-      c.frame.x = Math.max(0, Math.min(A4.w - c.frame.w, at.x - c.frame.w / 2));
-      c.frame.y = Math.max(0, Math.min(A4.h - c.frame.h, at.y - 10));
+      c.frame.x = snap(Math.max(0, Math.min(A4.w - c.frame.w, at.x - c.frame.w / 2)));
+      c.frame.y = snap(Math.max(0, Math.min(A4.h - c.frame.h, at.y - 10)));
     } else {
-      c.frame.x = 40 + (state.components.length % 5) * 16;
-      c.frame.y = 40 + (state.components.length % 8) * 24;
+      // cascade so multiple charts/lists don't fully overlap
+      const n = state.components.length;
+      c.frame.x = snap(Math.min(A4.w - c.frame.w, MARGIN + (n % 3) * 16));
+      c.frame.y = snap(Math.min(A4.h - c.frame.h, MARGIN + n * 48));
     }
     state.components.push(c);
     state.selectedId = c.id;
+    if (state.preview) setPreview(false);
     render();
-    setStatus('已添加 ' + c.type);
+    setStatus('已添加「' + typeLabel(c) + '」· 画布上即为预览');
   }
 
-  // palette click / drag
+  function setPreview(on) {
+    state.preview = on;
+    document.body.classList.toggle('preview-mode', on);
+    el.previewBtn.classList.toggle('on', on);
+    el.previewBtn.textContent = on ? '退出预览' : '预览成品效果';
+    if (on) state.selectedId = null;
+    render();
+    setStatus(on ? '预览模式：接近导出 PDF 的样子' : '编辑模式');
+  }
+
+  buildPalette();
+  buildRulers();
+
   document.querySelectorAll('#palette button').forEach(btn => {
     btn.addEventListener('click', () => addComponent(btn.dataset.type));
     btn.addEventListener('dragstart', e => {
       e.dataTransfer.setData('text/plain', btn.dataset.type);
+      e.dataTransfer.effectAllowed = 'copy';
     });
   });
-  el.page.addEventListener('dragover', e => e.preventDefault());
+
+  let ghost = null;
+  el.page.addEventListener('dragover', e => {
+    e.preventDefault();
+    const type = e.dataTransfer.types.includes('text/plain') ? 'drag' : '';
+    if (!type) return;
+    const rect = el.page.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    if (!ghost) {
+      ghost = document.createElement('div');
+      ghost.className = 'drop-ghost';
+      el.page.appendChild(ghost);
+    }
+    ghost.style.left = snap(x - 80) + 'px';
+    ghost.style.top = snap(y - 20) + 'px';
+    ghost.style.width = '160px';
+    ghost.style.height = '80px';
+  });
+  el.page.addEventListener('dragleave', () => {
+    if (ghost) { ghost.remove(); ghost = null; }
+  });
   el.page.addEventListener('drop', e => {
     e.preventDefault();
+    if (ghost) { ghost.remove(); ghost = null; }
     const type = e.dataTransfer.getData('text/plain');
     if (!type) return;
     const rect = el.page.getBoundingClientRect();
     addComponent(type, { x: e.clientX - rect.left, y: e.clientY - rect.top });
   });
 
-  // select / move / resize
   let drag = null;
   el.page.addEventListener('mousedown', e => {
+    if (state.preview) return;
     const handle = e.target.closest('.handle');
     const node = e.target.closest('.comp');
     if (!node) {
@@ -348,15 +637,10 @@ body.embed .top { height: 48px; }
     const id = node.dataset.id;
     const c = state.components.find(x => x.id === id);
     state.selectedId = id;
-    const rect = el.page.getBoundingClientRect();
     if (handle) {
       drag = { mode: 'resize', id, ox: e.clientX, oy: e.clientY, fw: c.frame.w, fh: c.frame.h };
     } else {
-      drag = {
-        mode: 'move', id,
-        ox: e.clientX, oy: e.clientY,
-        fx: c.frame.x, fy: c.frame.y,
-      };
+      drag = { mode: 'move', id, ox: e.clientX, oy: e.clientY, fx: c.frame.x, fy: c.frame.y };
     }
     render();
     e.preventDefault();
@@ -366,21 +650,27 @@ body.embed .top { height: 48px; }
     const c = state.components.find(x => x.id === drag.id);
     if (!c) return;
     if (drag.mode === 'move') {
-      c.frame.x = Math.max(0, Math.min(A4.w - c.frame.w, drag.fx + (e.clientX - drag.ox)));
-      c.frame.y = Math.max(0, Math.min(A4.h - c.frame.h, drag.fy + (e.clientY - drag.oy)));
+      c.frame.x = snap(Math.max(0, Math.min(A4.w - c.frame.w, drag.fx + (e.clientX - drag.ox))));
+      c.frame.y = snap(Math.max(0, Math.min(A4.h - c.frame.h, drag.fy + (e.clientY - drag.oy))));
     } else {
-      c.frame.w = Math.max(40, drag.fw + (e.clientX - drag.ox));
-      c.frame.h = Math.max(24, drag.fh + (e.clientY - drag.oy));
+      c.frame.w = snap(Math.max(60, drag.fw + (e.clientX - drag.ox)));
+      c.frame.h = snap(Math.max(40, drag.fh + (e.clientY - drag.oy)));
     }
+    el.pos.classList.add('show');
+    el.pos.textContent = `x=${c.frame.x} y=${c.frame.y}  ${c.frame.w}×${c.frame.h}`;
     render();
   });
-  window.addEventListener('mouseup', () => { drag = null; });
+  window.addEventListener('mouseup', () => {
+    drag = null;
+    el.pos.classList.remove('show');
+  });
 
   window.addEventListener('keydown', e => {
     if (e.key === 'Delete' || e.key === 'Backspace') {
       if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
       deleteSelected();
     }
+    if (e.key === 'Escape' && state.preview) setPreview(false);
   });
 
   function deleteSelected() {
@@ -393,7 +683,7 @@ body.embed .top { height: 48px; }
 
   document.getElementById('btnDelete').onclick = deleteSelected;
   document.getElementById('btnHome').onclick = () => { location.href = '/'; };
-  document.getElementById('btnTasks').onclick = () => { location.href = '/tasks'; };
+  el.previewBtn.onclick = () => setPreview(!state.preview);
   el.name.addEventListener('change', () => { state.name = el.name.value; });
 
   async function load() {

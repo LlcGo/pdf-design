@@ -104,8 +104,8 @@ body {
       src: '/designer?embed=1&id=tpl_demo',
     },
     tasks: {
-      title: '定时任务',
-      subtitle: 'MySQL 预制任务 · 新增 · 设置 cron 时间',
+      title: '定时任务管理',
+      subtitle: '调度时间 · 关联 PDF 模板 · 启停（版式请在「PDF 设计器」）',
       src: '/tasks?embed=1',
     },
   };
@@ -137,10 +137,9 @@ body {
     document.querySelectorAll('.nav a').forEach(a => {
       a.classList.toggle('active', a.dataset.route === key);
     });
-    if (frame.dataset.src !== r.src) {
-      frame.dataset.src = r.src;
-      frame.src = r.src;
-    }
+    // Always reload iframe on menu switch so content matches the route.
+    frame.dataset.src = r.src;
+    frame.src = r.src;
   }
 
   window.addEventListener('hashchange', go);

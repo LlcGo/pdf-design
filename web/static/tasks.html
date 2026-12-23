@@ -73,22 +73,23 @@ h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); text-transform: uppe
 </head>
 <body>
   <header class="top">
-    <div class="brand">定时任务</div>
+    <div class="brand">定时任务管理</div>
     <span class="status" id="status">加载中…</span>
     <div class="spacer"></div>
     <a class="btn ghost hide-in-embed" href="/">控制台</a>
-    <a class="btn blue" id="openPdf" href="/#/designer">去 PDF 设计器配数据</a>
-    <button class="btn" id="btnNew" type="button">新增任务</button>
-    <button class="btn" id="btnSave" type="button">保存任务</button>
-    <button class="btn ghost" id="btnDelete" type="button">删除任务</button>
+    <a class="btn blue" id="openPdf" href="/#/designer">去 PDF 设计器改版式/图表</a>
+    <button class="btn" id="btnNew" type="button">新增定时任务</button>
+    <button class="btn" id="btnSave" type="button">保存</button>
+    <button class="btn ghost" id="btnDelete" type="button">删除</button>
   </header>
   <div class="wrap">
     <section class="card">
-      <h2>任务列表</h2>
+      <h2>已配置的定时任务</h2>
+      <p style="margin:0 0 12px;font-size:12px;color:#66706a;line-height:1.5">来自 MySQL 预置；点一条可改 cron 时间与关联的 PDF 模板。本页不负责画版式。</p>
       <ul class="list" id="taskList"></ul>
     </section>
     <section class="card">
-      <h2>任务配置</h2>
+      <h2>调度设置</h2>
       <div class="field"><label>任务 ID</label><input id="id" placeholder="task_weekly_report"/></div>
       <div class="field"><label>任务名称</label><input id="name" placeholder="每周销售周报"/></div>
       <div class="field">
