@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
@@ -12,6 +13,7 @@ import (
 
 	"pdf-design/internal/config"
 	"pdf-design/internal/db"
+	"pdf-design/internal/web"
 )
 
 func main() {
@@ -32,13 +34,23 @@ func main() {
 	}
 	defer sqlDB.Close()
 
-	fmt.Printf("mysql ok: %s:%d/%s\n", cfg.MySQL.Host, cfg.MySQL.Port, cfg.MySQL.Database)
-	fmt.Printf("listening later on %s (HTTP API not wired yet)\n", cfg.Server.Addr)
-	fmt.Println("ready — Ctrl+C to exit")
+	page := &web.StatusPage{DB: sqlDB, Addr: cfg.Server.Addr, Started: time.Now()}
+	mux := http.NewServeMux()
+	mux.Handle("/", page.Handler())
+	mux.Handle("/healthz", page.HealthHandler())
+
+	srv := &http.Server{Addr: cfg.Server.Addr, Handler: mux}
+	go func() {
+		fmt.Printf("mysql ok: %s:%d/%s\n", cfg.MySQL.Host, cfg.MySQL.Port, cfg.MySQL.Database)
+		fmt.Printf("http://127.0.0.1%s\n", cfg.Server.Addr)
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("http: %v", err)
+		}
+	}()
 
 	<-ctx.Done()
 	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	_ = shutdown
+	_ = srv.Shutdown(shutdown)
 	fmt.Println("bye")
 }
