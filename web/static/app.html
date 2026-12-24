@@ -4,7 +4,7 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>pdf-design · Layui Admin</title>
-  <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/layui/2.13.9/css/layui.css"/>
+  <link rel="stylesheet" href="/static/lib/layui/css/layui.css"/>
   <style>
     html, body { height: 100%; margin: 0; overflow: hidden; }
     .layui-layout-admin .layui-header { background: #23262e; }
@@ -20,19 +20,24 @@
       left: 200px; top: 60px; bottom: 44px;
       overflow: hidden; background: #f2f2f2; padding: 0;
     }
-    .layui-body iframe {
+    .page-crumb {
+      height: 40px; line-height: 40px; padding: 0 15px;
+      background: #fff; border-bottom: 1px solid #eee; color: #666; font-size: 13px;
+      box-sizing: border-box;
+    }
+    .page-crumb b { color: #333; }
+    /* Absolute fill — % height on iframe often collapses after refresh */
+    .frame-box {
+      position: absolute;
+      left: 0; right: 0; top: 40px; bottom: 0;
+    }
+    .frame-box iframe {
       width: 100%; height: 100%; border: 0; display: block; background: #fff;
     }
     .layui-footer {
       left: 200px; height: 44px; line-height: 44px;
       background: #fff; color: #666; font-size: 12px;
     }
-    .page-crumb {
-      height: 40px; line-height: 40px; padding: 0 15px;
-      background: #fff; border-bottom: 1px solid #eee; color: #666; font-size: 13px;
-    }
-    .page-crumb b { color: #333; }
-    .frame-box { height: calc(100% - 40px); }
     .layui-layout-left .layui-nav-item > a { color: rgba(255,255,255,.85); }
   </style>
 </head>
@@ -88,11 +93,9 @@
   </div>
 </div>
 
-<script src="https://cdn.bootcdn.net/ajax/libs/layui/2.13.9/layui.js"></script>
+<script src="/static/lib/layui/layui.js"></script>
 <script>
-layui.use(['element'], function () {
-  var element = layui.element;
-
+(function () {
   var routes = {
     designer: {
       title: 'PDF 设计器',
@@ -110,6 +113,7 @@ layui.use(['element'], function () {
   var crumb = document.getElementById('crumb');
   var crumbSub = document.getElementById('crumbSub');
   var navTitle = document.getElementById('navTitle');
+  var lastSrc = '';
 
   function current() {
     var h = (location.hash || '#/designer').replace(/^#\/?/, '');
@@ -127,25 +131,38 @@ layui.use(['element'], function () {
 
   function go() {
     var key = current();
-    var r = Object.assign({}, routes[key]);
-    if (key === 'designer') r.src = designerSrc();
+    var r = routes[key];
+    var src = key === 'designer' ? designerSrc() : r.src;
 
     crumb.textContent = r.title;
     crumbSub.textContent = r.subtitle;
     navTitle.textContent = r.title;
 
-    document.querySelectorAll('#sideNav dd').forEach(function (dd) {
-      dd.classList.toggle('layui-this', dd.getAttribute('data-route') === key);
-    });
+    var dds = document.querySelectorAll('#sideNav dd');
+    for (var i = 0; i < dds.length; i++) {
+      var dd = dds[i];
+      if (dd.getAttribute('data-route') === key) dd.classList.add('layui-this');
+      else dd.classList.remove('layui-this');
+    }
 
-    frame.src = r.src;
-    element.render('nav');
+    // Avoid blank flash / stuck about:blank on hash-only refresh
+    if (src !== lastSrc || !frame.getAttribute('src') || frame.getAttribute('src') === 'about:blank') {
+      lastSrc = src;
+      frame.src = src;
+    }
   }
 
   window.addEventListener('hashchange', go);
   if (!location.hash) location.hash = '#/designer';
   else go();
-});
+
+  // Layui nav chrome only — routing already works without it
+  if (window.layui) {
+    layui.use(['element'], function () {
+      try { layui.element.render('nav'); } catch (e) {}
+    });
+  }
+})();
 </script>
 </body>
 </html>

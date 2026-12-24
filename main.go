@@ -71,6 +71,7 @@ func main() {
 	}))
 	mux.HandleFunc("/designer", serveFile("web/static/designer.html"))
 	mux.HandleFunc("/tasks", serveFile("web/static/tasks.html"))
+	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("web/static"))))
 	tplAPI.Register(mux)
 	taskAPI.Register(mux)
 
