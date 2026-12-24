@@ -4,16 +4,17 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>PDF 设计器</title>
+<link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/layui/2.13.9/css/layui.css"/>
 <style>
 :root {
-  --bg: #d8dde2;
-  --panel: #f7f8fa;
-  --ink: #1c2430;
-  --muted: #6b7785;
-  --line: #d0d7de;
-  --accent: #0f4c5c;
-  --accent2: #c45c26;
-  --sel: #2f6fed;
+  --bg: #f2f2f2;
+  --panel: #fff;
+  --ink: #333;
+  --muted: #999;
+  --line: #eee;
+  --accent: #16baaa;
+  --accent2: #ff5722;
+  --sel: #16baaa;
   --page: #ffffff;
   --margin: #e8f0fe;
   --guide: #93c5fd;
@@ -29,44 +30,49 @@ body {
   overflow: hidden;
 }
 .top {
-  height: 52px;
+  height: 50px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 14px;
+  gap: 8px;
+  padding: 0 12px;
   background: #fff;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid #e6e6e6;
 }
-.top .brand { font-weight: 800; color: var(--accent); }
+.top .brand { font-weight: 700; color: #333; font-size: 14px; }
 .top input[type=text] {
-  border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-width: 160px;
-  background: #fff; font-size: 13px;
+  height: 32px; line-height: 32px; border: 1px solid #eee; border-radius: 2px;
+  padding: 0 10px; min-width: 160px; background: #fff; font-size: 13px;
 }
 .top .spacer { flex: 1; }
 .btn {
-  border: 0; border-radius: 8px; padding: 7px 12px; font-weight: 600; cursor: pointer;
-  background: var(--accent); color: #fff; font-size: 13px;
+  height: 32px; line-height: 32px; border: 0; border-radius: 2px; padding: 0 12px;
+  cursor: pointer; background: #16baaa; color: #fff; font-size: 13px;
 }
-.btn.ghost { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
-.btn.warn { background: var(--accent2); }
-.btn.on { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+.btn.ghost { background: #fff; color: #16baaa; border: 1px solid #16baaa; }
+.btn.warn { background: #ff5722; }
+.btn.on { background: #1e9fff; color: #fff; border-color: #1e9fff; }
 .status { font-size: 12px; color: var(--muted); min-width: 100px; }
 .layout { flex: 1; display: grid; grid-template-columns: 232px 1fr 300px; min-height: 0; }
 .panel {
   background: var(--panel);
-  border-right: 1px solid var(--line);
-  padding: 12px;
+  border-right: 1px solid #e6e6e6;
+  padding: 0;
   overflow: auto;
 }
-.panel.right { border-right: 0; border-left: 1px solid var(--line); }
-.panel h3 { margin: 0 0 10px; font-size: 12px; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; }
+.panel.right { border-right: 0; border-left: 1px solid #e6e6e6; }
+.panel h3 {
+  margin: 0; padding: 12px 15px; font-size: 14px; color: #333; font-weight: 600;
+  border-bottom: 1px solid #f0f0f0; background: #fafafa;
+}
+.panel .panel-body { padding: 12px 15px; }
+.palette, .hint, #props { /* stay inside body */ }
 .palette { display: grid; gap: 8px; }
 .palette button {
-  text-align: left; padding: 10px; border-radius: 10px; border: 1px solid var(--line);
-  background: #fff; cursor: grab; font-size: 13px; font-weight: 700;
+  text-align: left; padding: 10px; border-radius: 2px; border: 1px solid #eee;
+  background: #fff; cursor: grab; font-size: 13px; font-weight: 600;
   display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center;
 }
-.palette button:hover { border-color: var(--accent); box-shadow: 0 4px 14px rgba(15,76,92,.08); }
+.palette button:hover { border-color: #16baaa; background: #f6fffd; }
 .palette button:active { cursor: grabbing; }
 .palette .thumb {
   width: 44px; height: 36px; border-radius: 6px; background: #f1f5f9;
@@ -238,9 +244,11 @@ body.embed .top { height: 48px; }
   </header>
   <div class="layout">
     <aside class="panel">
-      <h3>组件库 · 拖到画布即见预览</h3>
-      <div class="palette" id="palette"></div>
-      <p class="hint">画布有页边距虚线与 20pt 网格，移动时自动吸附。点「预览成品效果」可隐藏辅助线，看接近导出的样子。</p>
+      <h3><i class="layui-icon layui-icon-app"></i> 组件库</h3>
+      <div class="panel-body">
+        <div class="palette" id="palette"></div>
+        <p class="hint">拖到画布即见预览。网格吸附；「预览成品效果」可隐藏辅助线。</p>
+      </div>
     </aside>
     <main class="stage-wrap" id="stageWrap">
       <div class="stage-inner">
@@ -262,8 +270,10 @@ body.embed .top { height: 48px; }
       </div>
     </main>
     <aside class="panel right">
-      <h3>属性面板</h3>
-      <div id="props"><p class="empty">选中组件后编辑位置、样式与数据绑定</p></div>
+      <h3><i class="layui-icon layui-icon-set"></i> 属性面板</h3>
+      <div class="panel-body">
+        <div id="props"><p class="empty">选中组件后编辑位置、样式与数据绑定</p></div>
+      </div>
     </aside>
   </div>
 <script>

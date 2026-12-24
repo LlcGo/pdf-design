@@ -1,151 +1,151 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>pdf-design 管理后台</title>
-<style>
-:root {
-  --side: #1b2a24;
-  --side-text: #c5d4cc;
-  --side-active: #2d4a3e;
-  --accent: #3d8f6e;
-  --bg: #f0f2f1;
-  --ink: #1a1f1c;
-  --muted: #6a746e;
-  --top: #ffffff;
-  --line: #e2e8e4;
-}
-* { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
-body {
-  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  color: var(--ink);
-  background: var(--bg);
-  display: flex;
-  overflow: hidden;
-}
-.sidebar {
-  width: 220px;
-  background: var(--side);
-  color: var(--side-text);
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-}
-.logo {
-  padding: 22px 20px 18px;
-  font-weight: 800;
-  font-size: 16px;
-  letter-spacing: 0.06em;
-  color: #fff;
-  border-bottom: 1px solid rgba(255,255,255,.08);
-}
-.logo span { display: block; font-size: 11px; font-weight: 500; color: var(--side-text); margin-top: 6px; letter-spacing: 0; }
-.nav { padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; }
-.nav a {
-  display: flex; align-items: center; gap: 10px;
-  padding: 12px 14px; border-radius: 8px;
-  color: var(--side-text); text-decoration: none; font-size: 14px; font-weight: 600;
-}
-.nav a:hover { background: rgba(255,255,255,.06); color: #fff; }
-.nav a.active { background: var(--side-active); color: #fff; box-shadow: inset 3px 0 0 var(--accent); }
-.nav .ico {
-  width: 18px; height: 18px; border-radius: 4px; background: rgba(255,255,255,.12);
-  display: inline-flex; align-items: center; justify-content: center; font-size: 11px;
-}
-.side-foot {
-  margin-top: auto; padding: 16px 18px; font-size: 11px; color: rgba(197,212,204,.7);
-  border-top: 1px solid rgba(255,255,255,.08); line-height: 1.5;
-}
-.main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.topbar {
-  height: 52px; background: var(--top); border-bottom: 1px solid var(--line);
-  display: flex; align-items: center; padding: 0 20px; gap: 12px; flex-shrink: 0;
-}
-.topbar h1 { margin: 0; font-size: 16px; font-weight: 700; }
-.topbar .sub { color: var(--muted); font-size: 12px; }
-.frame-wrap { flex: 1; min-height: 0; background: var(--bg); }
-.frame-wrap iframe {
-  width: 100%; height: 100%; border: 0; display: block; background: #fff;
-}
-</style>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>pdf-design · Layui Admin</title>
+  <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/layui/2.13.9/css/layui.css"/>
+  <style>
+    html, body { height: 100%; margin: 0; overflow: hidden; }
+    .layui-layout-admin .layui-header { background: #23262e; }
+    .layui-layout-admin .layui-logo {
+      color: #fff; font-weight: 700; letter-spacing: .04em;
+      background: #20222a !important;
+    }
+    .layui-layout-admin .layui-side { background: #20222a; }
+    .layui-nav-tree .layui-nav-item > a { color: rgba(255,255,255,.75); }
+    .layui-nav-tree .layui-this > a,
+    .layui-nav-tree .layui-nav-itemed > a { color: #fff !important; }
+    .layui-body {
+      left: 200px; top: 60px; bottom: 44px;
+      overflow: hidden; background: #f2f2f2; padding: 0;
+    }
+    .layui-body iframe {
+      width: 100%; height: 100%; border: 0; display: block; background: #fff;
+    }
+    .layui-footer {
+      left: 200px; height: 44px; line-height: 44px;
+      background: #fff; color: #666; font-size: 12px;
+    }
+    .page-crumb {
+      height: 40px; line-height: 40px; padding: 0 15px;
+      background: #fff; border-bottom: 1px solid #eee; color: #666; font-size: 13px;
+    }
+    .page-crumb b { color: #333; }
+    .frame-box { height: calc(100% - 40px); }
+    .layui-layout-left .layui-nav-item > a { color: rgba(255,255,255,.85); }
+  </style>
 </head>
 <body>
-  <aside class="sidebar">
-    <div class="logo">
-      pdf-design
-      <span>管理后台</span>
+<div class="layui-layout layui-layout-admin">
+  <div class="layui-header">
+    <div class="layui-logo">pdf-design</div>
+    <ul class="layui-nav layui-layout-left">
+      <li class="layui-nav-item"><a href="javascript:;" id="navTitle">PDF 设计器</a></li>
+    </ul>
+    <ul class="layui-nav layui-layout-right">
+      <li class="layui-nav-item"><a href="/healthz" target="_blank">健康检查</a></li>
+      <li class="layui-nav-item">
+        <a href="javascript:;">控制台</a>
+        <dl class="layui-nav-child">
+          <dd><a href="#/designer">PDF 设计器</a></dd>
+          <dd><a href="#/tasks">定时任务</a></dd>
+        </dl>
+      </li>
+    </ul>
+  </div>
+
+  <div class="layui-side layui-bg-black">
+    <div class="layui-side-scroll">
+      <ul class="layui-nav layui-nav-tree" lay-filter="sideNav" id="sideNav">
+        <li class="layui-nav-item layui-nav-itemed">
+          <a href="javascript:;"><i class="layui-icon layui-icon-app"></i> 业务模块</a>
+          <dl class="layui-nav-child">
+            <dd data-route="designer" class="layui-this">
+              <a href="#/designer"><i class="layui-icon layui-icon-template-1"></i> PDF 设计器</a>
+            </dd>
+            <dd data-route="tasks">
+              <a href="#/tasks"><i class="layui-icon layui-icon-log"></i> 定时任务</a>
+            </dd>
+          </dl>
+        </li>
+      </ul>
     </div>
-    <nav class="nav">
-      <a href="#/designer" data-route="designer"><span class="ico">P</span>PDF 设计器</a>
-      <a href="#/tasks" data-route="tasks"><span class="ico">T</span>定时任务</a>
-    </nav>
-    <div class="side-foot">
-      模板与任务存 MySQL<br/>
-      任务可设 cron / 启停
+  </div>
+
+  <div class="layui-body">
+    <div class="page-crumb">
+      首页 / <b id="crumb">PDF 设计器</b>
+      <span id="crumbSub" style="margin-left:10px;color:#999;"></span>
     </div>
-  </aside>
-  <div class="main">
-    <header class="topbar">
-      <h1 id="title">PDF 设计器</h1>
-      <span class="sub" id="subtitle">版式与数据绑定</span>
-    </header>
-    <div class="frame-wrap">
+    <div class="frame-box">
       <iframe id="frame" title="content" src="about:blank"></iframe>
     </div>
   </div>
+
+  <div class="layui-footer">
+    pdf-design · Layui Admin 布局 · 模板/任务存 MySQL
+  </div>
+</div>
+
+<script src="https://cdn.bootcdn.net/ajax/libs/layui/2.13.9/layui.js"></script>
 <script>
-(() => {
-  const routes = {
+layui.use(['element'], function () {
+  var element = layui.element;
+
+  var routes = {
     designer: {
       title: 'PDF 设计器',
-      subtitle: '拖拽组件 · 配置 binding · 保存模板',
-      src: '/designer?embed=1&id=tpl_demo',
+      subtitle: '拖拽组件 · 配置绑定 · 保存模板',
+      src: '/designer?embed=1&id=tpl_demo'
     },
     tasks: {
-      title: '定时任务管理',
-      subtitle: '调度时间 · 关联 PDF 模板 · 启停（版式请在「PDF 设计器」）',
-      src: '/tasks?embed=1',
-    },
+      title: '定时任务',
+      subtitle: '调度时间 · 关联模板 · 启停',
+      src: '/tasks?embed=1'
+    }
   };
 
-  const frame = document.getElementById('frame');
-  const title = document.getElementById('title');
-  const subtitle = document.getElementById('subtitle');
+  var frame = document.getElementById('frame');
+  var crumb = document.getElementById('crumb');
+  var crumbSub = document.getElementById('crumbSub');
+  var navTitle = document.getElementById('navTitle');
 
   function current() {
-    const h = (location.hash || '#/designer').replace(/^#\/?/, '');
+    var h = (location.hash || '#/designer').replace(/^#\/?/, '');
     return routes[h] ? h : 'designer';
   }
 
   function designerSrc() {
-    let id = 'tpl_demo';
+    var id = 'tpl_demo';
     try {
-      const saved = sessionStorage.getItem('pdf_tpl_id');
+      var saved = sessionStorage.getItem('pdf_tpl_id');
       if (saved) id = saved;
-    } catch (_) {}
+    } catch (e) {}
     return '/designer?embed=1&id=' + encodeURIComponent(id);
   }
 
   function go() {
-    const key = current();
-    const r = { ...routes[key] };
+    var key = current();
+    var r = Object.assign({}, routes[key]);
     if (key === 'designer') r.src = designerSrc();
-    title.textContent = r.title;
-    subtitle.textContent = r.subtitle;
-    document.querySelectorAll('.nav a').forEach(a => {
-      a.classList.toggle('active', a.dataset.route === key);
+
+    crumb.textContent = r.title;
+    crumbSub.textContent = r.subtitle;
+    navTitle.textContent = r.title;
+
+    document.querySelectorAll('#sideNav dd').forEach(function (dd) {
+      dd.classList.toggle('layui-this', dd.getAttribute('data-route') === key);
     });
-    // Always reload iframe on menu switch so content matches the route.
-    frame.dataset.src = r.src;
+
     frame.src = r.src;
+    element.render('nav');
   }
 
   window.addEventListener('hashchange', go);
   if (!location.hash) location.hash = '#/designer';
   else go();
-})();
+});
 </script>
 </body>
 </html>
