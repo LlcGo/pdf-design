@@ -51,6 +51,7 @@ body {
 .btn.ghost { background: #fff; color: #16baaa; border: 1px solid #16baaa; }
 .btn.warn { background: #ff5722; }
 .btn.on { background: #1e9fff; color: #fff; border-color: #1e9fff; }
+.btn.ghost.on { background: #e8f7f5; color: #0f766e; border-color: #16baaa; }
 .status { font-size: 12px; color: var(--muted); min-width: 100px; }
 .layout { flex: 1; display: grid; grid-template-columns: 232px 1fr 300px; min-height: 0; }
 .panel {
@@ -143,61 +144,74 @@ body {
 .page-empty span { font-size: 13px; line-height: 1.6; }
 .page.has-items .page-empty { display: none; }
 
+/* 画布上即成品：默认无灰标签/线框感，所见即投递 PDF */
 .comp {
-  position: absolute; border: 1px solid #cbd5e1; border-radius: 4px;
-  background: #fff; overflow: hidden; user-select: none; cursor: move; z-index: 3;
-  box-shadow: 0 1px 2px rgba(15,23,42,.06);
+  position: absolute; border: 1px solid transparent; border-radius: 0;
+  background: transparent; overflow: hidden; user-select: none; cursor: move; z-index: 3;
 }
 .comp.selected {
-  border: 1.5px solid var(--sel);
-  box-shadow: 0 0 0 3px rgba(47,111,237,.18);
+  border: 1px solid var(--sel);
+  box-shadow: 0 0 0 2px rgba(22,186,170,.22);
   z-index: 6;
 }
-.comp .tag {
-  position: absolute; left: 0; top: 0; z-index: 2;
-  font-size: 10px; font-weight: 700; color: #fff; background: #64748b;
-  padding: 1px 6px; border-bottom-right-radius: 4px; pointer-events: none;
+.comp .tag { display: none; }
+.comp.selected .tag {
+  display: block; position: absolute; left: 0; top: 0; z-index: 2;
+  font-size: 10px; font-weight: 600; color: #fff; background: rgba(22,186,170,.92);
+  padding: 1px 6px; pointer-events: none; white-space: nowrap; opacity: .92;
 }
-.comp.selected .tag { background: var(--sel); }
 .comp .body {
   pointer-events: none; height: 100%; width: 100%;
-  padding: 14px 8px 8px; box-sizing: border-box;
+  padding: 0; box-sizing: border-box;
 }
+body.guides-off .page-grid,
+body.guides-off .page-margin,
+body.guides-off .ruler-x,
+body.guides-off .ruler-y { display: none !important; }
 body.preview-mode .comp { border-color: transparent; box-shadow: none; cursor: default; }
 body.preview-mode .comp .tag,
-body.preview-mode .handle,
-body.preview-mode .page-grid,
-body.preview-mode .page-margin,
-body.preview-mode .page-empty,
-body.preview-mode .ruler-x,
-body.preview-mode .ruler-y { display: none !important; }
+body.preview-mode .handle { display: none !important; }
 body.preview-mode .comp.selected { box-shadow: none; border-color: transparent; }
 
 .comp.text .body {
-  display: flex; align-items: center;
-  font-weight: 600; color: #0f172a; line-height: 1.35;
-  white-space: pre-wrap; word-break: break-word; padding-top: 16px;
+  display: flex; flex-direction: column; justify-content: center; gap: 4px;
+  color: #111; line-height: 1.4;
+  white-space: pre-wrap; word-break: break-word; padding: 2px 4px;
 }
-.comp.list .body { padding: 16px 8px 8px; }
-.comp.list table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.comp.text .body .t-main { font-weight: 700; color: #111; }
+.comp.text .body .t-sub { font-size: 11px; font-weight: 400; color: #555; }
+.comp.list .body { padding: 2px 0; }
+.comp.list .list-cap {
+  font-size: 12px; font-weight: 700; color: #111; margin: 0 0 6px; padding: 0 2px;
+}
+.comp.list table { width: 100%; border-collapse: collapse; font-size: 11px; color: #222; }
 .comp.list th {
-  background: #0f4c5c; color: #fff; text-align: left; padding: 5px 6px; font-weight: 600;
+  background: #1f2937; color: #fff; text-align: left; padding: 6px 8px; font-weight: 600;
+  border: 1px solid #111;
 }
-.comp.list td { border: 1px solid #e2e8f0; padding: 5px 6px; color: #334155; }
-.comp.list tr:nth-child(even) td { background: #f8fafc; }
+.comp.list td { border: 1px solid #ccc; padding: 5px 8px; }
+.comp.list tr:nth-child(even) td { background: #f3f4f6; }
+.comp.list tr.total td { font-weight: 700; background: #eef2ff; border-top: 2px solid #333; }
 .comp.pageNumber .body {
   display: flex; align-items: center; justify-content: center;
-  color: #64748b; font-size: 12px; letter-spacing: 0.04em;
+  color: #444; font-size: 11px; letter-spacing: 0.06em;
 }
 .comp.chart .body {
-  padding: 18px 10px 6px; display: flex; flex-direction: column; gap: 2px;
-  background: linear-gradient(180deg, #f8fafc, #fff);
+  padding: 4px 6px 2px; display: flex; flex-direction: column; gap: 4px;
+  background: #fff;
 }
 .comp.chart .chart-title {
-  font-size: 12px; font-weight: 700; color: #0f172a; text-align: center; flex: 0 0 auto;
+  font-size: 13px; font-weight: 700; color: #111; text-align: center; flex: 0 0 auto;
+}
+.comp.chart .chart-legend {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 12px;
+  font-size: 10px; color: #444; flex: 0 0 auto;
+}
+.comp.chart .chart-legend i {
+  display: inline-block; width: 8px; height: 8px; border-radius: 1px; margin-right: 4px; vertical-align: middle;
 }
 .comp.chart .chart-svg {
-  flex: 1 1 auto; width: 100%; min-height: 70px; position: relative;
+  flex: 1 1 auto; width: 100%; min-height: 80px; position: relative;
 }
 .comp.chart .chart-svg svg {
   position: absolute; inset: 0; width: 100%; height: 100%; display: block;
@@ -237,7 +251,8 @@ body.embed .top { height: 48px; }
     <input id="tplName" type="text" placeholder="模板名称"/>
     <span class="status" id="status">加载中…</span>
     <div class="spacer"></div>
-    <button class="btn ghost" id="btnPreview" type="button">预览成品效果</button>
+    <button class="btn ghost" id="btnPreview" type="button">纯成品预览</button>
+    <button class="btn ghost on" id="btnGuides" type="button">隐藏辅助线</button>
     <button class="btn ghost hide-in-embed" id="btnHome" type="button">控制台</button>
     <button class="btn ghost" id="btnDelete" type="button">删除选中</button>
     <button class="btn warn" id="btnSave" type="button">保存到 MySQL</button>
@@ -247,7 +262,7 @@ body.embed .top { height: 48px; }
       <h3><i class="layui-icon layui-icon-app"></i> 组件库</h3>
       <div class="panel-body">
         <div class="palette" id="palette"></div>
-        <p class="hint">拖到画布即见预览。网格吸附；「预览成品效果」可隐藏辅助线。</p>
+        <p class="hint">拖到画布即显示<strong>投递成品样式</strong>（示例数据）。辅助线可关；「纯成品预览」会锁编辑。</p>
       </div>
     </aside>
     <main class="stage-wrap" id="stageWrap">
@@ -260,8 +275,8 @@ body.embed .top { height: 48px; }
             <div class="page-margin"></div>
             <div class="page-empty">
               <div class="box">
-                <strong>空白 A4 画布</strong>
-                <span>从左侧拖入文本 / 列表 / 柱状图 / 折线图 / 饼图。<br/>组件会显示接近最终 PDF 的预览样式。</span>
+                <strong>空白 A4 · 拖入即成品样</strong>
+                <span>拖入组件后按「发出去的 PDF」样式渲染示例数据，不是线框模板图。</span>
               </div>
             </div>
             <div class="pos-badge" id="posBadge"></div>
@@ -285,16 +300,25 @@ body.embed .top { height: 48px; }
   if (params.get('embed') === '1') document.body.classList.add('embed');
   const tplId = params.get('id') || 'tpl_demo';
 
+  // 投递用示例 Payload 所见即所得（非线框示意）
   const SAMPLE = {
-    bar: [42, 68, 55, 80, 36, 72],
-    line: [30, 48, 40, 70, 58, 85],
-    pie: [35, 25, 20, 20],
-    list: [
-      ['华东', '128,400'],
-      ['华南', '96,200'],
-      ['华北', '84,650'],
-      ['西南', '61,080'],
+    labels: ['华东', '华南', '华北', '西南', '东北', '西北'],
+    bar: [128.4, 96.2, 84.7, 61.1, 48.5, 36.2],
+    line: [42, 55, 48, 72, 68, 91],
+    pie: [
+      { name: '直销', value: 38 },
+      { name: '渠道', value: 27 },
+      { name: '电商', value: 21 },
+      { name: '其它', value: 14 },
     ],
+    list: [
+      ['华东', '128,400', '32.1%'],
+      ['华南', '96,200', '24.0%'],
+      ['华北', '84,650', '21.1%'],
+      ['西南', '61,080', '15.2%'],
+      ['东北', '30,400', '7.6%'],
+    ],
+    listTotal: ['合计', '400,730', '100%'],
   };
 
   const state = {
@@ -305,6 +329,7 @@ body.embed .top { height: 48px; }
     components: [],
     selectedId: null,
     preview: false,
+    guides: false,
   };
 
   const el = {
@@ -314,6 +339,7 @@ body.embed .top { height: 48px; }
     name: document.getElementById('tplName'),
     pos: document.getElementById('posBadge'),
     previewBtn: document.getElementById('btnPreview'),
+    guidesBtn: document.getElementById('btnGuides'),
   };
 
   function uid() { return 'c_' + Math.random().toString(36).slice(2, 9); }
@@ -330,12 +356,12 @@ body.embed .top { height: 48px; }
   };
 
   const PALETTE = [
-    { type: 'text', title: '文本', desc: '标题 / 段落' },
-    { type: 'list', title: '列表', desc: '表格预览行' },
-    { type: 'chart-bar', title: '柱状图', desc: '条形对比' },
-    { type: 'chart-line', title: '折线图', desc: '趋势曲线' },
-    { type: 'chart-pie', title: '饼图', desc: '占比扇区' },
-    { type: 'pageNumber', title: '页码', desc: '{page}/{pages}' },
+    { type: 'text', title: '文本', desc: '成品标题字' },
+    { type: 'list', title: '列表', desc: '投递明细表' },
+    { type: 'chart-bar', title: '柱状图', desc: '带数值柱形' },
+    { type: 'chart-line', title: '折线图', desc: '趋势+坐标' },
+    { type: 'chart-pie', title: '饼图', desc: '占比+图例' },
+    { type: 'pageNumber', title: '页码', desc: '页脚页码' },
   ];
 
   function buildPalette() {
@@ -364,79 +390,104 @@ body.embed .top { height: 48px; }
   function defaults(type) {
     const base = { id: uid(), type, frame: { x: MARGIN, y: MARGIN, w: 200, h: 40 }, props: {}, binding: {} };
     if (type === 'text') {
-      base.frame = { x: MARGIN, y: MARGIN, w: 400, h: 40 };
-      base.props = { text: '销售周报标题', fontSize: 18 };
+      base.frame = { x: MARGIN, y: MARGIN, w: 520, h: 56 };
+      base.props = {
+        text: '2026 年第 52 周 · 销售周报',
+        subtitle: '统计周期 12/18–12/24 · 单位：万元',
+        fontSize: 20,
+      };
       base.binding = { text: 'meta.title' };
     } else if (type === 'list') {
-      base.frame = { x: MARGIN, y: 420, w: 520, h: 160 };
-      base.props = { columns: ['区域', '金额'] };
+      base.frame = { x: MARGIN, y: 420, w: 520, h: 200 };
+      base.props = { title: '区域销售明细', columns: ['区域', '金额(元)', '占比'] };
       base.binding = { rows: 'sales.items' };
     } else if (type.startsWith('chart-')) {
       const chartType = type.split('-')[1];
-      const titles = { bar: '销售额柱状图', line: '趋势折线图', pie: '占比饼图' };
+      const titles = { bar: '各区域销售额（万元）', line: '近 6 周成交趋势', pie: '渠道销售占比' };
       base.type = 'chart';
-      base.frame = { x: MARGIN, y: 100, w: 520, h: 220 };
+      base.frame = { x: MARGIN, y: 110, w: 520, h: 260 };
       base.props = { chartType, title: titles[chartType] || chartType };
       base.binding = { labels: 'sales.labels', series: 'sales.series' };
     } else if (type === 'pageNumber') {
-      base.frame = { x: 247, y: 780, w: 100, h: 28 };
-      base.props = { format: '{page} / {pages}' };
+      base.frame = { x: 247, y: 790, w: 100, h: 24 };
+      base.props = { format: '第 {page} 页 / 共 {pages} 页' };
     }
     return base;
   }
 
+  const CHART_COLORS = ['#2563eb', '#0d9488', '#d97706', '#7c3aed', '#dc2626', '#0891b2'];
+
   function chartSVG(kind, w, h) {
-    const pad = 8;
+    const padL = 36, padR = 12, padT = 10, padB = 28;
     if (kind === 'bar') {
       const data = SAMPLE.bar;
-      const max = Math.max(...data);
-      const bw = (w - pad * 2) / data.length * 0.55;
-      const gap = (w - pad * 2) / data.length;
+      const labels = SAMPLE.labels;
+      const max = Math.max(...data) * 1.1;
+      const gap = (w - padL - padR) / data.length;
+      const bw = gap * 0.55;
       const bars = data.map((v, i) => {
-        const bh = (v / max) * (h - 28);
-        const x = pad + i * gap + (gap - bw) / 2;
-        const y = h - 12 - bh;
-        const colors = ['#3b82f6','#0ea5e9','#6366f1','#14b8a6','#f59e0b','#ef4444'];
-        return `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="2" fill="${colors[i%colors.length]}"/>`;
+        const bh = (v / max) * (h - padT - padB);
+        const x = padL + i * gap + (gap - bw) / 2;
+        const y = h - padB - bh;
+        return `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" fill="${CHART_COLORS[i % CHART_COLORS.length]}"/>
+          <text x="${x + bw / 2}" y="${y - 4}" text-anchor="middle" font-size="9" fill="#333">${v}</text>
+          <text x="${x + bw / 2}" y="${h - 8}" text-anchor="middle" font-size="9" fill="#555">${labels[i] || ''}</text>`;
       }).join('');
-      return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${bars}
-        <line x1="${pad}" y1="${h-12}" x2="${w-pad}" y2="${h-12}" stroke="#cbd5e1" stroke-width="1"/>
+      const grid = [0.25, 0.5, 0.75, 1].map(p => {
+        const y = h - padB - p * (h - padT - padB);
+        return `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#e5e7eb" stroke-width="1"/>`;
+      }).join('');
+      return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${grid}${bars}
+        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" stroke="#9ca3af"/>
+        <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="#9ca3af"/>
       </svg>`;
     }
     if (kind === 'line') {
       const data = SAMPLE.line;
-      const max = Math.max(...data), min = Math.min(...data);
+      const labels = ['W47', 'W48', 'W49', 'W50', 'W51', 'W52'];
+      const max = Math.max(...data), min = Math.min(...data) * 0.85;
       const pts = data.map((v, i) => {
-        const x = pad + (i / (data.length - 1)) * (w - pad * 2);
-        const y = h - 14 - ((v - min) / (max - min || 1)) * (h - 30);
-        return [x, y];
+        const x = padL + (i / (data.length - 1)) * (w - padL - padR);
+        const y = h - padB - ((v - min) / (max - min || 1)) * (h - padT - padB);
+        return [x, y, v, labels[i]];
       });
-      const poly = pts.map(p => p.join(',')).join(' ');
-      const dots = pts.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.5" fill="#2563eb"/>`).join('');
-      const area = `${pts[0][0]},${h-14} ${poly} ${pts[pts.length-1][0]},${h-14}`;
+      const poly = pts.map(p => p[0] + ',' + p[1]).join(' ');
+      const dots = pts.map(([x, y, v]) =>
+        `<circle cx="${x}" cy="${y}" r="3" fill="#2563eb"/><text x="${x}" y="${y - 8}" text-anchor="middle" font-size="9" fill="#333">${v}</text>`
+      ).join('');
+      const xlabs = pts.map(([x, , , lab]) =>
+        `<text x="${x}" y="${h - 8}" text-anchor="middle" font-size="9" fill="#555">${lab}</text>`
+      ).join('');
+      const area = `${pts[0][0]},${h - padB} ${poly} ${pts[pts.length - 1][0]},${h - padB}`;
       return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
-        <polygon points="${area}" fill="rgba(37,99,235,.12)"/>
+        <polygon points="${area}" fill="rgba(37,99,235,.1)"/>
         <polyline points="${poly}" fill="none" stroke="#2563eb" stroke-width="2.2"/>
-        ${dots}
-        <line x1="${pad}" y1="${h-14}" x2="${w-pad}" y2="${h-14}" stroke="#cbd5e1"/>
+        ${dots}${xlabs}
+        <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="#9ca3af"/>
       </svg>`;
     }
-    // pie
     const data = SAMPLE.pie;
-    const sum = data.reduce((a,b)=>a+b,0);
-    const colors = ['#3b82f6','#14b8a6','#f59e0b','#a855f7'];
-    const cx = w/2, cy = h/2, r = Math.min(w,h)/2 - 8;
-    let angle = -Math.PI/2;
-    const paths = data.map((v, i) => {
+    const sum = data.reduce((a, b) => a + b.value, 0);
+    const cx = w * 0.38, cy = h / 2, r = Math.min(w, h) / 2 - 16;
+    let angle = -Math.PI / 2;
+    const paths = data.map((item, i) => {
       const a0 = angle;
-      const a1 = angle + (v/sum)*Math.PI*2;
+      const a1 = angle + (item.value / sum) * Math.PI * 2;
       angle = a1;
-      const x0 = cx + r*Math.cos(a0), y0 = cy + r*Math.sin(a0);
-      const x1 = cx + r*Math.cos(a1), y1 = cy + r*Math.sin(a1);
-      const large = (a1-a0) > Math.PI ? 1 : 0;
-      return `<path d="M ${cx} ${cy} L ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1} Z" fill="${colors[i]}"/>`;
+      const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0);
+      const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+      const large = (a1 - a0) > Math.PI ? 1 : 0;
+      const mid = (a0 + a1) / 2;
+      const lx = cx + r * 0.62 * Math.cos(mid), ly = cy + r * 0.62 * Math.sin(mid);
+      return `<path d="M ${cx} ${cy} L ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1} Z" fill="${CHART_COLORS[i]}"/>
+        <text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" font-size="10" fill="#fff" font-weight="700">${item.value}%</text>`;
     }).join('');
-    return `<svg viewBox="0 0 ${w} ${h}">${paths}<circle cx="${cx}" cy="${cy}" r="${r*0.42}" fill="#fff"/></svg>`;
+    const legend = data.map((item, i) => {
+      const y = 28 + i * 22;
+      return `<rect x="${w * 0.68}" y="${y}" width="10" height="10" fill="${CHART_COLORS[i]}"/>
+        <text x="${w * 0.68 + 16}" y="${y + 9}" font-size="11" fill="#333">${item.name} ${item.value}%</text>`;
+    }).join('');
+    return `<svg viewBox="0 0 ${w} ${h}">${paths}<circle cx="${cx}" cy="${cy}" r="${r * 0.4}" fill="#fff"/>${legend}</svg>`;
   }
 
   function typeLabel(c) {
@@ -448,22 +499,35 @@ body.embed .top { height: 48px; }
 
   function previewHTML(c) {
     if (c.type === 'text') {
-      return `<div style="font-size:${c.props.fontSize||16}px">${escapeHtml(c.props.text || '')}</div>`;
+      const sub = c.props.subtitle
+        ? `<div class="t-sub">${escapeHtml(c.props.subtitle)}</div>`
+        : '';
+      return `<div class="t-main" style="font-size:${c.props.fontSize || 16}px">${escapeHtml(c.props.text || '')}</div>${sub}`;
     }
     if (c.type === 'pageNumber') {
-      return escapeHtml((c.props.format || '{page} / {pages}').replace('{page}','1').replace('{pages}','1'));
+      return escapeHtml((c.props.format || '第 {page} 页 / 共 {pages} 页')
+        .replace('{page}', '1').replace('{pages}', '1'));
     }
     if (c.type === 'chart') {
       const kind = c.props.chartType || 'bar';
-      // viewBox units — SVG stretches to fill .chart-svg box
+      const vw = Math.max(280, Math.round(c.frame.w));
+      const vh = Math.max(120, Math.round(c.frame.h - 36));
       return `<div class="chart-title">${escapeHtml(c.props.title || typeLabel(c))}</div>
-        <div class="chart-svg">${chartSVG(kind, 320, 140)}</div>`;
+        <div class="chart-svg">${chartSVG(kind, vw, vh)}</div>`;
     }
     if (c.type === 'list') {
-      const cols = c.props.columns || ['列1','列2'];
+      const cols = c.props.columns || ['列1', '列2'];
+      const cap = c.props.title
+        ? `<div class="list-cap">${escapeHtml(c.props.title)}</div>`
+        : '';
       const head = cols.map(x => `<th>${escapeHtml(x)}</th>`).join('');
-      const rows = SAMPLE.list.map(r => `<tr>${cols.map((_,i)=>`<td>${escapeHtml(r[i]||'—')}</td>`).join('')}</tr>`).join('');
-      return `<table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+      const rows = SAMPLE.list.map(r =>
+        `<tr>${cols.map((_, i) => `<td>${escapeHtml(r[i] || '—')}</td>`).join('')}</tr>`
+      ).join('');
+      const total = SAMPLE.listTotal
+        ? `<tr class="total">${cols.map((_, i) => `<td>${escapeHtml(SAMPLE.listTotal[i] || '')}</td>`).join('')}</tr>`
+        : '';
+      return `${cap}<table><thead><tr>${head}</tr></thead><tbody>${rows}${total}</tbody></table>`;
     }
     return '';
   }
@@ -517,7 +581,8 @@ body.embed .top { height: 48px; }
         <div class="field"><label>高</label><input data-k="h" type="number" step="${GRID}" value="${c.frame.h}"/></div>
       </div>
       ${c.type === 'text' ? `
-        <div class="field"><label>文字（预览所见即所得）</label><textarea data-p="text">${escapeHtml(c.props.text || '')}</textarea></div>
+        <div class="field"><label>主标题（画布即成品字）</label><textarea data-p="text">${escapeHtml(c.props.text || '')}</textarea></div>
+        <div class="field"><label>副标题</label><input data-p="subtitle" value="${escapeHtml(c.props.subtitle || '')}"/></div>
         <div class="field"><label>字号</label><input data-p="fontSize" type="number" value="${c.props.fontSize || 14}"/></div>
         <div class="field"><label>绑定路径 text</label><input data-b="text" value="${escapeHtml(c.binding.text || '')}" placeholder="meta.title"/></div>
       ` : ''}
@@ -534,6 +599,7 @@ body.embed .top { height: 48px; }
         <div class="field"><label>绑定 series</label><input data-b="series" value="${escapeHtml(c.binding.series || '')}"/></div>
       ` : ''}
       ${c.type === 'list' ? `
+        <div class="field"><label>表标题</label><input data-p="title" value="${escapeHtml(c.props.title || '')}"/></div>
         <div class="field"><label>列（逗号分隔）</label><input data-p="columns" value="${escapeHtml((c.props.columns||[]).join(','))}"/></div>
         <div class="field"><label>绑定 rows</label><input data-b="rows" value="${escapeHtml(c.binding.rows || '')}"/></div>
       ` : ''}
@@ -571,31 +637,46 @@ body.embed .top { height: 48px; }
     if (at) {
       c.frame.x = snap(Math.max(0, Math.min(A4.w - c.frame.w, at.x - c.frame.w / 2)));
       c.frame.y = snap(Math.max(0, Math.min(A4.h - c.frame.h, at.y - 10)));
-    } else {
-      // cascade so multiple charts/lists don't fully overlap
-      const n = state.components.length;
-      c.frame.x = snap(Math.min(A4.w - c.frame.w, MARGIN + (n % 3) * 16));
-      c.frame.y = snap(Math.min(A4.h - c.frame.h, MARGIN + n * 48));
+    } else if (state.components.length) {
+      // 点选添加：接到上一组件下方，避免盖住已有成品
+      const last = state.components[state.components.length - 1];
+      const nextY = last.frame.y + last.frame.h + 16;
+      c.frame.y = snap(Math.min(A4.h - c.frame.h, Math.max(MARGIN, nextY)));
+      if (nextY + c.frame.h > A4.h) {
+        c.frame.x = snap(Math.min(A4.w - c.frame.w, last.frame.x + 24));
+        c.frame.y = snap(Math.min(A4.h - c.frame.h, MARGIN + 24));
+      }
     }
     state.components.push(c);
     state.selectedId = c.id;
     if (state.preview) setPreview(false);
     render();
-    setStatus('已添加「' + typeLabel(c) + '」· 画布上即为预览');
+    setStatus('已放入「' + typeLabel(c) + '」· 画布显示投递成品样');
+  }
+
+  function setGuides(on) {
+    state.guides = !!on;
+    document.body.classList.toggle('guides-off', !state.guides);
+    el.guidesBtn.classList.toggle('on', !state.guides);
+    el.guidesBtn.textContent = state.guides ? '隐藏辅助线' : '显示辅助线';
   }
 
   function setPreview(on) {
     state.preview = on;
     document.body.classList.toggle('preview-mode', on);
     el.previewBtn.classList.toggle('on', on);
-    el.previewBtn.textContent = on ? '退出预览' : '预览成品效果';
-    if (on) state.selectedId = null;
+    el.previewBtn.textContent = on ? '退出纯预览' : '纯成品预览';
+    if (on) {
+      setGuides(false);
+      state.selectedId = null;
+    }
     render();
-    setStatus(on ? '预览模式：接近导出 PDF 的样子' : '编辑模式');
+    setStatus(on ? '纯成品预览（不可拖拽）' : '编辑中 · 组件已是成品样式');
   }
 
   buildPalette();
   buildRulers();
+  setGuides(false);
 
   document.querySelectorAll('#palette button').forEach(btn => {
     btn.addEventListener('click', () => addComponent(btn.dataset.type));
@@ -694,6 +775,7 @@ body.embed .top { height: 48px; }
   document.getElementById('btnDelete').onclick = deleteSelected;
   document.getElementById('btnHome').onclick = () => { location.href = '/'; };
   el.previewBtn.onclick = () => setPreview(!state.preview);
+  el.guidesBtn.onclick = () => setGuides(!state.guides);
   el.name.addEventListener('change', () => { state.name = el.name.value; });
 
   async function load() {
