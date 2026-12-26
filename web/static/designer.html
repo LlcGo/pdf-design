@@ -53,7 +53,17 @@ body {
 .btn.on { background: #1e9fff; color: #fff; border-color: #1e9fff; }
 .btn.ghost.on { background: #e8f7f5; color: #0f766e; border-color: #16baaa; }
 .status { font-size: 12px; color: var(--muted); min-width: 100px; }
-.layout { flex: 1; display: grid; grid-template-columns: 232px 1fr 300px; min-height: 0; }
+.layout { flex: 1; display: grid; grid-template-columns: 280px 1fr 300px; min-height: 0; }
+.payload-box textarea {
+  width: 100%; min-height: 180px; font-family: Consolas, "Courier New", monospace;
+  font-size: 11px; line-height: 1.45; border: 1px solid var(--line); border-radius: 2px;
+  padding: 8px; resize: vertical; background: #fafafa; color: #222;
+}
+.payload-actions { display: flex; gap: 6px; margin-top: 8px; }
+.payload-actions .btn { flex: 1; height: 28px; line-height: 28px; padding: 0 8px; font-size: 12px; }
+.payload-hint { margin-top: 8px; }
+.payload-hint.err { color: #ff5722; }
+.comp.miss-bind .body { outline: 1px dashed #f59e0b; outline-offset: -1px; }
 .panel {
   background: var(--panel);
   border-right: 1px solid #e6e6e6;
@@ -262,7 +272,16 @@ body.embed .top { height: 48px; }
       <h3><i class="layui-icon layui-icon-app"></i> 组件库</h3>
       <div class="panel-body">
         <div class="palette" id="palette"></div>
-        <p class="hint">拖到画布即显示<strong>投递成品样式</strong>（示例数据）。辅助线可关；「纯成品预览」会锁编辑。</p>
+        <p class="hint">拖到画布按左侧 <strong>Payload + binding</strong> 渲染，改 JSON 点「应用到画布」即变。</p>
+      </div>
+      <h3><i class="layui-icon layui-icon-fonts-code"></i> 数据载荷 Payload</h3>
+      <div class="panel-body payload-box">
+        <textarea id="payloadEdit" spellcheck="false"></textarea>
+        <div class="payload-actions">
+          <button class="btn" id="btnApplyPayload" type="button">应用到画布</button>
+          <button class="btn ghost" id="btnResetPayload" type="button">恢复示例</button>
+        </div>
+        <p class="hint payload-hint" id="payloadHint">组件用点分路径从本 JSON 取值预览</p>
       </div>
     </aside>
     <main class="stage-wrap" id="stageWrap">
@@ -275,8 +294,8 @@ body.embed .top { height: 48px; }
             <div class="page-margin"></div>
             <div class="page-empty">
               <div class="box">
-                <strong>空白 A4 · 拖入即成品样</strong>
-                <span>拖入组件后按「发出去的 PDF」样式渲染示例数据，不是线框模板图。</span>
+                <strong>空白 A4 · 拖入即按 Payload 预览</strong>
+                <span>左侧编辑 JSON 载荷，组件 binding 路径取值后显示投递成品样子。</span>
               </div>
             </div>
             <div class="pos-badge" id="posBadge"></div>
@@ -300,25 +319,30 @@ body.embed .top { height: 48px; }
   if (params.get('embed') === '1') document.body.classList.add('embed');
   const tplId = params.get('id') || 'tpl_demo';
 
-  // 投递用示例 Payload 所见即所得（非线框示意）
-  const SAMPLE = {
-    labels: ['华东', '华南', '华北', '西南', '东北', '西北'],
-    bar: [128.4, 96.2, 84.7, 61.1, 48.5, 36.2],
-    line: [42, 55, 48, 72, 68, 91],
-    pie: [
-      { name: '直销', value: 38 },
-      { name: '渠道', value: 27 },
-      { name: '电商', value: 21 },
-      { name: '其它', value: 14 },
-    ],
-    list: [
-      ['华东', '128,400', '32.1%'],
-      ['华南', '96,200', '24.0%'],
-      ['华北', '84,650', '21.1%'],
-      ['西南', '61,080', '15.2%'],
-      ['东北', '30,400', '7.6%'],
-    ],
-    listTotal: ['合计', '400,730', '100%'],
+  const DEFAULT_PAYLOAD = {
+    meta: {
+      title: '2026 年第 52 周 · 销售周报',
+      subtitle: '统计周期 12/18–12/24 · 单位：万元',
+    },
+    sales: {
+      labels: ['华东', '华南', '华北', '西南', '东北', '西北'],
+      series: [128.4, 96.2, 84.7, 61.1, 48.5, 36.2],
+      trendLabels: ['W47', 'W48', 'W49', 'W50', 'W51', 'W52'],
+      trend: [42, 55, 48, 72, 68, 91],
+      channel: [
+        { name: '直销', value: 38 },
+        { name: '渠道', value: 27 },
+        { name: '电商', value: 21 },
+        { name: '其它', value: 14 },
+      ],
+      items: [
+        ['华东', '128,400', '32.1%'],
+        ['华南', '96,200', '24.0%'],
+        ['华北', '84,650', '21.1%'],
+        ['西南', '61,080', '15.2%'],
+        ['东北', '30,400', '7.6%'],
+      ],
+    },
   };
 
   const state = {
@@ -330,6 +354,8 @@ body.embed .top { height: 48px; }
     selectedId: null,
     preview: false,
     guides: false,
+    payload: JSON.parse(JSON.stringify(DEFAULT_PAYLOAD)),
+    payloadError: '',
   };
 
   const el = {
@@ -340,11 +366,59 @@ body.embed .top { height: 48px; }
     pos: document.getElementById('posBadge'),
     previewBtn: document.getElementById('btnPreview'),
     guidesBtn: document.getElementById('btnGuides'),
+    payloadEdit: document.getElementById('payloadEdit'),
+    payloadHint: document.getElementById('payloadHint'),
   };
 
   function uid() { return 'c_' + Math.random().toString(36).slice(2, 9); }
   function snap(n) { return Math.round(n / GRID) * GRID; }
   function setStatus(msg) { el.status.textContent = msg; }
+
+  function getByPath(obj, path) {
+    if (obj == null || path == null || path === '') return undefined;
+    return String(path).split('.').reduce(function (cur, key) {
+      if (cur == null) return undefined;
+      return cur[key];
+    }, obj);
+  }
+
+  function bindVal(c, key) {
+    const path = c.binding && c.binding[key];
+    if (!path) return { ok: false, path: '', value: undefined };
+    const value = getByPath(state.payload, path);
+    const missing = value === undefined || value === null;
+    return { ok: !missing, path: path, value: value, missing: missing };
+  }
+
+  function syncPayloadEditor() {
+    el.payloadEdit.value = JSON.stringify(state.payload, null, 2);
+    el.payloadHint.textContent = state.payloadError || '组件用点分路径从本 JSON 取值预览';
+    el.payloadHint.classList.toggle('err', !!state.payloadError);
+  }
+
+  function applyPayloadText(text, opts) {
+    opts = opts || {};
+    try {
+      const parsed = JSON.parse(text);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('Payload 必须是 JSON 对象');
+      }
+      state.payload = parsed;
+      state.payloadError = '';
+      try { sessionStorage.setItem('pdf_payload_' + tplId, text); } catch (e) {}
+      syncPayloadEditor();
+      if (!opts.silent) {
+        render();
+        setStatus('已用 Payload 刷新画布预览');
+      }
+      return true;
+    } catch (err) {
+      state.payloadError = 'JSON 无效：' + err.message;
+      syncPayloadEditor();
+      if (!opts.silent) setStatus(state.payloadError);
+      return false;
+    }
+  }
 
   const ICON = {
     text: `<svg viewBox="0 0 40 30"><rect x="4" y="8" width="32" height="3" fill="#0f4c5c"/><rect x="4" y="14" width="24" height="2.5" fill="#94a3b8"/><rect x="4" y="20" width="28" height="2.5" fill="#94a3b8"/></svg>`,
@@ -392,11 +466,11 @@ body.embed .top { height: 48px; }
     if (type === 'text') {
       base.frame = { x: MARGIN, y: MARGIN, w: 520, h: 56 };
       base.props = {
-        text: '2026 年第 52 周 · 销售周报',
-        subtitle: '统计周期 12/18–12/24 · 单位：万元',
+        text: '（绑定 meta.title）',
+        subtitle: '（绑定 meta.subtitle）',
         fontSize: 20,
       };
-      base.binding = { text: 'meta.title' };
+      base.binding = { text: 'meta.title', subtitle: 'meta.subtitle' };
     } else if (type === 'list') {
       base.frame = { x: MARGIN, y: 420, w: 520, h: 200 };
       base.props = { title: '区域销售明细', columns: ['区域', '金额(元)', '占比'] };
@@ -404,10 +478,15 @@ body.embed .top { height: 48px; }
     } else if (type.startsWith('chart-')) {
       const chartType = type.split('-')[1];
       const titles = { bar: '各区域销售额（万元）', line: '近 6 周成交趋势', pie: '渠道销售占比' };
+      const binds = {
+        bar: { labels: 'sales.labels', series: 'sales.series' },
+        line: { labels: 'sales.trendLabels', series: 'sales.trend' },
+        pie: { labels: '', series: 'sales.channel' },
+      };
       base.type = 'chart';
       base.frame = { x: MARGIN, y: 110, w: 520, h: 260 };
       base.props = { chartType, title: titles[chartType] || chartType };
-      base.binding = { labels: 'sales.labels', series: 'sales.series' };
+      base.binding = binds[chartType] || binds.bar;
     } else if (type === 'pageNumber') {
       base.frame = { x: 247, y: 790, w: 100, h: 24 };
       base.props = { format: '第 {page} 页 / 共 {pages} 页' };
@@ -417,60 +496,124 @@ body.embed .top { height: 48px; }
 
   const CHART_COLORS = ['#2563eb', '#0d9488', '#d97706', '#7c3aed', '#dc2626', '#0891b2'];
 
-  function chartSVG(kind, w, h) {
+  function normalizeChart(c) {
+    const kind = (c.props && c.props.chartType) || 'bar';
+    const bLabels = bindVal(c, 'labels');
+    const bSeries = bindVal(c, 'series');
+    let miss = false;
+    if (c.binding && c.binding.series && bSeries.missing) miss = true;
+    if (c.binding && c.binding.labels && bLabels.missing) miss = true;
+
+    let labels = Array.isArray(bLabels.value) ? bLabels.value.map(String) : [];
+    let series = bSeries.value;
+
+    // pie: [{name,value}] or numbers + labels
+    if (kind === 'pie') {
+      let items = [];
+      if (Array.isArray(series) && series.length && typeof series[0] === 'object' && series[0] != null) {
+        items = series.map(function (it, i) {
+          return {
+            name: String(it.name != null ? it.name : (labels[i] || ('项' + (i + 1)))),
+            value: Number(it.value != null ? it.value : it.v) || 0,
+          };
+        });
+      } else if (Array.isArray(series)) {
+        items = series.map(function (v, i) {
+          return { name: labels[i] || ('项' + (i + 1)), value: Number(v) || 0 };
+        });
+      }
+      if (!items.length) {
+        miss = true;
+        items = [{ name: '无数据', value: 1 }];
+      }
+      return { kind: kind, labels: labels, series: items.map(function (x) { return x.value; }), pie: items, miss: miss };
+    }
+
+    if (!Array.isArray(series)) {
+      miss = true;
+      series = [0];
+      labels = labels.length ? labels : ['—'];
+    } else {
+      series = series.map(function (v) { return Number(v) || 0; });
+    }
+    if (!labels.length) labels = series.map(function (_, i) { return String(i + 1); });
+    while (labels.length < series.length) labels.push(String(labels.length + 1));
+    return { kind: kind, labels: labels, series: series, pie: null, miss: miss };
+  }
+
+  function normalizeListRows(c) {
+    const b = bindVal(c, 'rows');
+    const cols = (c.props && c.props.columns) || [];
+    if (!b.ok) return { rows: [], miss: !!(c.binding && c.binding.rows) };
+    const raw = b.value;
+    if (!Array.isArray(raw)) return { rows: [], miss: true };
+    const rows = raw.map(function (r) {
+      if (Array.isArray(r)) return r.map(function (x) { return x == null ? '' : String(x); });
+      if (r && typeof r === 'object') {
+        if (cols.length && cols.some(function (col) { return r[col] !== undefined; })) {
+          return cols.map(function (col) { return r[col] == null ? '' : String(r[col]); });
+        }
+        return Object.keys(r).map(function (k) { return r[k] == null ? '' : String(r[k]); });
+      }
+      return [String(r)];
+    });
+    return { rows: rows, miss: false };
+  }
+
+  function chartSVG(kind, w, h, chart) {
     const padL = 36, padR = 12, padT = 10, padB = 28;
+    const labels = chart.labels;
+    const data = chart.series;
     if (kind === 'bar') {
-      const data = SAMPLE.bar;
-      const labels = SAMPLE.labels;
-      const max = Math.max(...data) * 1.1;
-      const gap = (w - padL - padR) / data.length;
+      const max = Math.max.apply(null, data.concat([1])) * 1.1;
+      const gap = (w - padL - padR) / Math.max(data.length, 1);
       const bw = gap * 0.55;
-      const bars = data.map((v, i) => {
+      const bars = data.map(function (v, i) {
         const bh = (v / max) * (h - padT - padB);
         const x = padL + i * gap + (gap - bw) / 2;
         const y = h - padB - bh;
-        return `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" fill="${CHART_COLORS[i % CHART_COLORS.length]}"/>
-          <text x="${x + bw / 2}" y="${y - 4}" text-anchor="middle" font-size="9" fill="#333">${v}</text>
-          <text x="${x + bw / 2}" y="${h - 8}" text-anchor="middle" font-size="9" fill="#555">${labels[i] || ''}</text>`;
+        return '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + bh + '" fill="' + CHART_COLORS[i % CHART_COLORS.length] + '"/>' +
+          '<text x="' + (x + bw / 2) + '" y="' + (y - 4) + '" text-anchor="middle" font-size="9" fill="#333">' + v + '</text>' +
+          '<text x="' + (x + bw / 2) + '" y="' + (h - 8) + '" text-anchor="middle" font-size="9" fill="#555">' + escapeHtml(labels[i] || '') + '</text>';
       }).join('');
-      const grid = [0.25, 0.5, 0.75, 1].map(p => {
+      const grid = [0.25, 0.5, 0.75, 1].map(function (p) {
         const y = h - padB - p * (h - padT - padB);
-        return `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#e5e7eb" stroke-width="1"/>`;
+        return '<line x1="' + padL + '" y1="' + y + '" x2="' + (w - padR) + '" y2="' + y + '" stroke="#e5e7eb" stroke-width="1"/>';
       }).join('');
-      return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${grid}${bars}
-        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" stroke="#9ca3af"/>
-        <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="#9ca3af"/>
-      </svg>`;
+      return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">' + grid + bars +
+        '<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (h - padB) + '" stroke="#9ca3af"/>' +
+        '<line x1="' + padL + '" y1="' + (h - padB) + '" x2="' + (w - padR) + '" y2="' + (h - padB) + '" stroke="#9ca3af"/>' +
+        '</svg>';
     }
     if (kind === 'line') {
-      const data = SAMPLE.line;
-      const labels = ['W47', 'W48', 'W49', 'W50', 'W51', 'W52'];
-      const max = Math.max(...data), min = Math.min(...data) * 0.85;
-      const pts = data.map((v, i) => {
-        const x = padL + (i / (data.length - 1)) * (w - padL - padR);
+      const max = Math.max.apply(null, data.concat([1]));
+      const min = Math.min.apply(null, data) * 0.85;
+      const pts = data.map(function (v, i) {
+        const x = padL + (data.length === 1 ? 0 : i / (data.length - 1)) * (w - padL - padR);
         const y = h - padB - ((v - min) / (max - min || 1)) * (h - padT - padB);
-        return [x, y, v, labels[i]];
+        return [x, y, v, labels[i] || ''];
       });
-      const poly = pts.map(p => p[0] + ',' + p[1]).join(' ');
-      const dots = pts.map(([x, y, v]) =>
-        `<circle cx="${x}" cy="${y}" r="3" fill="#2563eb"/><text x="${x}" y="${y - 8}" text-anchor="middle" font-size="9" fill="#333">${v}</text>`
-      ).join('');
-      const xlabs = pts.map(([x, , , lab]) =>
-        `<text x="${x}" y="${h - 8}" text-anchor="middle" font-size="9" fill="#555">${lab}</text>`
-      ).join('');
-      const area = `${pts[0][0]},${h - padB} ${poly} ${pts[pts.length - 1][0]},${h - padB}`;
-      return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
-        <polygon points="${area}" fill="rgba(37,99,235,.1)"/>
-        <polyline points="${poly}" fill="none" stroke="#2563eb" stroke-width="2.2"/>
-        ${dots}${xlabs}
-        <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="#9ca3af"/>
-      </svg>`;
+      const poly = pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' ');
+      const dots = pts.map(function (p) {
+        return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3" fill="#2563eb"/>' +
+          '<text x="' + p[0] + '" y="' + (p[1] - 8) + '" text-anchor="middle" font-size="9" fill="#333">' + p[2] + '</text>';
+      }).join('');
+      const xlabs = pts.map(function (p) {
+        return '<text x="' + p[0] + '" y="' + (h - 8) + '" text-anchor="middle" font-size="9" fill="#555">' + escapeHtml(p[3]) + '</text>';
+      }).join('');
+      const area = pts[0][0] + ',' + (h - padB) + ' ' + poly + ' ' + pts[pts.length - 1][0] + ',' + (h - padB);
+      return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">' +
+        '<polygon points="' + area + '" fill="rgba(37,99,235,.1)"/>' +
+        '<polyline points="' + poly + '" fill="none" stroke="#2563eb" stroke-width="2.2"/>' +
+        dots + xlabs +
+        '<line x1="' + padL + '" y1="' + (h - padB) + '" x2="' + (w - padR) + '" y2="' + (h - padB) + '" stroke="#9ca3af"/>' +
+        '</svg>';
     }
-    const data = SAMPLE.pie;
-    const sum = data.reduce((a, b) => a + b.value, 0);
+    const pie = chart.pie || [];
+    const sum = pie.reduce(function (a, b) { return a + b.value; }, 0) || 1;
     const cx = w * 0.38, cy = h / 2, r = Math.min(w, h) / 2 - 16;
     let angle = -Math.PI / 2;
-    const paths = data.map((item, i) => {
+    const paths = pie.map(function (item, i) {
       const a0 = angle;
       const a1 = angle + (item.value / sum) * Math.PI * 2;
       angle = a1;
@@ -479,15 +622,16 @@ body.embed .top { height: 48px; }
       const large = (a1 - a0) > Math.PI ? 1 : 0;
       const mid = (a0 + a1) / 2;
       const lx = cx + r * 0.62 * Math.cos(mid), ly = cy + r * 0.62 * Math.sin(mid);
-      return `<path d="M ${cx} ${cy} L ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1} Z" fill="${CHART_COLORS[i]}"/>
-        <text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" font-size="10" fill="#fff" font-weight="700">${item.value}%</text>`;
+      return '<path d="M ' + cx + ' ' + cy + ' L ' + x0 + ' ' + y0 + ' A ' + r + ' ' + r + ' 0 ' + large + ' 1 ' + x1 + ' ' + y1 + ' Z" fill="' + CHART_COLORS[i % CHART_COLORS.length] + '"/>' +
+        '<text x="' + lx + '" y="' + ly + '" text-anchor="middle" dominant-baseline="middle" font-size="10" fill="#fff" font-weight="700">' + item.value + '%</text>';
     }).join('');
-    const legend = data.map((item, i) => {
+    const legend = pie.map(function (item, i) {
       const y = 28 + i * 22;
-      return `<rect x="${w * 0.68}" y="${y}" width="10" height="10" fill="${CHART_COLORS[i]}"/>
-        <text x="${w * 0.68 + 16}" y="${y + 9}" font-size="11" fill="#333">${item.name} ${item.value}%</text>`;
+      return '<rect x="' + (w * 0.68) + '" y="' + y + '" width="10" height="10" fill="' + CHART_COLORS[i % CHART_COLORS.length] + '"/>' +
+        '<text x="' + (w * 0.68 + 16) + '" y="' + (y + 9) + '" font-size="11" fill="#333">' + escapeHtml(item.name) + ' ' + item.value + '%</text>';
     }).join('');
-    return `<svg viewBox="0 0 ${w} ${h}">${paths}<circle cx="${cx}" cy="${cy}" r="${r * 0.4}" fill="#fff"/>${legend}</svg>`;
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '">' + paths +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 0.4) + '" fill="#fff"/>' + legend + '</svg>';
   }
 
   function typeLabel(c) {
@@ -499,37 +643,52 @@ body.embed .top { height: 48px; }
 
   function previewHTML(c) {
     if (c.type === 'text') {
-      const sub = c.props.subtitle
-        ? `<div class="t-sub">${escapeHtml(c.props.subtitle)}</div>`
-        : '';
-      return `<div class="t-main" style="font-size:${c.props.fontSize || 16}px">${escapeHtml(c.props.text || '')}</div>${sub}`;
+      const t = bindVal(c, 'text');
+      const s = bindVal(c, 'subtitle');
+      const main = t.ok ? String(t.value) : (c.binding && c.binding.text ? '‹' + c.binding.text + '›' : (c.props.text || ''));
+      const subText = s.ok ? String(s.value) : (c.binding && c.binding.subtitle ? '‹' + c.binding.subtitle + '›' : (c.props.subtitle || ''));
+      const sub = subText ? '<div class="t-sub">' + escapeHtml(subText) + '</div>' : '';
+      return '<div class="t-main" style="font-size:' + (c.props.fontSize || 16) + 'px">' + escapeHtml(main) + '</div>' + sub;
     }
     if (c.type === 'pageNumber') {
       return escapeHtml((c.props.format || '第 {page} 页 / 共 {pages} 页')
         .replace('{page}', '1').replace('{pages}', '1'));
     }
     if (c.type === 'chart') {
-      const kind = c.props.chartType || 'bar';
+      const chart = normalizeChart(c);
       const vw = Math.max(280, Math.round(c.frame.w));
       const vh = Math.max(120, Math.round(c.frame.h - 36));
-      return `<div class="chart-title">${escapeHtml(c.props.title || typeLabel(c))}</div>
-        <div class="chart-svg">${chartSVG(kind, vw, vh)}</div>`;
+      return '<div class="chart-title">' + escapeHtml(c.props.title || typeLabel(c)) + '</div>' +
+        '<div class="chart-svg">' + chartSVG(chart.kind, vw, vh, chart) + '</div>';
     }
     if (c.type === 'list') {
       const cols = c.props.columns || ['列1', '列2'];
-      const cap = c.props.title
-        ? `<div class="list-cap">${escapeHtml(c.props.title)}</div>`
-        : '';
-      const head = cols.map(x => `<th>${escapeHtml(x)}</th>`).join('');
-      const rows = SAMPLE.list.map(r =>
-        `<tr>${cols.map((_, i) => `<td>${escapeHtml(r[i] || '—')}</td>`).join('')}</tr>`
-      ).join('');
-      const total = SAMPLE.listTotal
-        ? `<tr class="total">${cols.map((_, i) => `<td>${escapeHtml(SAMPLE.listTotal[i] || '')}</td>`).join('')}</tr>`
-        : '';
-      return `${cap}<table><thead><tr>${head}</tr></thead><tbody>${rows}${total}</tbody></table>`;
+      const normalized = normalizeListRows(c);
+      const cap = c.props.title ? '<div class="list-cap">' + escapeHtml(c.props.title) + '</div>' : '';
+      const head = cols.map(function (x) { return '<th>' + escapeHtml(x) + '</th>'; }).join('');
+      let bodyRows = normalized.rows;
+      if (!bodyRows.length) {
+        bodyRows = [cols.map(function () { return '—'; })];
+      }
+      const rows = bodyRows.map(function (r) {
+        return '<tr>' + cols.map(function (_, i) {
+          return '<td>' + escapeHtml(r[i] != null ? r[i] : '—') + '</td>';
+        }).join('') + '</tr>';
+      }).join('');
+      return cap + '<table><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table>';
     }
     return '';
+  }
+
+  function componentMissBind(c) {
+    if (c.type === 'text') {
+      const t = bindVal(c, 'text');
+      const s = bindVal(c, 'subtitle');
+      return (c.binding && c.binding.text && t.missing) || (c.binding && c.binding.subtitle && s.missing);
+    }
+    if (c.type === 'chart') return normalizeChart(c).miss;
+    if (c.type === 'list') return normalizeListRows(c).miss;
+    return false;
   }
 
   function escapeHtml(s) {
@@ -547,7 +706,9 @@ body.embed .top { height: 48px; }
     state.components.forEach(c => {
       const node = document.createElement('div');
       const kind = c.type === 'chart' ? 'chart' : c.type;
-      node.className = 'comp ' + kind + (c.id === state.selectedId ? ' selected' : '');
+      node.className = 'comp ' + kind
+        + (c.id === state.selectedId ? ' selected' : '')
+        + (componentMissBind(c) ? ' miss-bind' : '');
       node.dataset.id = c.id;
       Object.assign(node.style, {
         left: c.frame.x + 'px', top: c.frame.y + 'px',
@@ -568,8 +729,8 @@ body.embed .top { height: 48px; }
     const c = state.components.find(x => x.id === state.selectedId);
     if (!c || state.preview) {
       el.props.innerHTML = state.preview
-        ? '<p class="empty">预览模式中 · 再点一次「预览成品效果」退出</p>'
-        : '<p class="empty">选中组件后编辑位置、样式与数据绑定</p>';
+        ? '<p class="empty">纯成品预览中 · 画布已按 Payload + binding 渲染</p>'
+        : '<p class="empty">选中组件后编辑位置与 binding 路径。<br/>左侧改 Payload 点「应用到画布」可即时预览。</p>';
       return;
     }
     el.props.innerHTML = `
@@ -581,10 +742,10 @@ body.embed .top { height: 48px; }
         <div class="field"><label>高</label><input data-k="h" type="number" step="${GRID}" value="${c.frame.h}"/></div>
       </div>
       ${c.type === 'text' ? `
-        <div class="field"><label>主标题（画布即成品字）</label><textarea data-p="text">${escapeHtml(c.props.text || '')}</textarea></div>
-        <div class="field"><label>副标题</label><input data-p="subtitle" value="${escapeHtml(c.props.subtitle || '')}"/></div>
         <div class="field"><label>字号</label><input data-p="fontSize" type="number" value="${c.props.fontSize || 14}"/></div>
-        <div class="field"><label>绑定路径 text</label><input data-b="text" value="${escapeHtml(c.binding.text || '')}" placeholder="meta.title"/></div>
+        <div class="field"><label>绑定 text</label><input data-b="text" value="${escapeHtml(c.binding.text || '')}" placeholder="meta.title"/></div>
+        <div class="field"><label>绑定 subtitle</label><input data-b="subtitle" value="${escapeHtml(c.binding.subtitle || '')}" placeholder="meta.subtitle"/></div>
+        <p class="hint">有 binding 时画布显示 Payload 取值；路径无效会显示 ‹path›。</p>
       ` : ''}
       ${c.type === 'chart' ? `
         <div class="field"><label>图表类型</label>
@@ -594,14 +755,15 @@ body.embed .top { height: 48px; }
             <option value="pie" ${c.props.chartType==='pie'?'selected':''}>饼图</option>
           </select>
         </div>
-        <div class="field"><label>标题</label><input data-p="title" value="${escapeHtml(c.props.title || '')}"/></div>
-        <div class="field"><label>绑定 labels</label><input data-b="labels" value="${escapeHtml(c.binding.labels || '')}"/></div>
-        <div class="field"><label>绑定 series</label><input data-b="series" value="${escapeHtml(c.binding.series || '')}"/></div>
+        <div class="field"><label>标题（版式文案）</label><input data-p="title" value="${escapeHtml(c.props.title || '')}"/></div>
+        <div class="field"><label>绑定 labels</label><input data-b="labels" value="${escapeHtml(c.binding.labels || '')}" placeholder="sales.labels"/></div>
+        <div class="field"><label>绑定 series</label><input data-b="series" value="${escapeHtml(c.binding.series || '')}" placeholder="sales.series"/></div>
+        <p class="hint">饼图 series 可为数字数组，或 [{name,value},…]</p>
       ` : ''}
       ${c.type === 'list' ? `
         <div class="field"><label>表标题</label><input data-p="title" value="${escapeHtml(c.props.title || '')}"/></div>
         <div class="field"><label>列（逗号分隔）</label><input data-p="columns" value="${escapeHtml((c.props.columns||[]).join(','))}"/></div>
-        <div class="field"><label>绑定 rows</label><input data-b="rows" value="${escapeHtml(c.binding.rows || '')}"/></div>
+        <div class="field"><label>绑定 rows</label><input data-b="rows" value="${escapeHtml(c.binding.rows || '')}" placeholder="sales.items"/></div>
       ` : ''}
       ${c.type === 'pageNumber' ? `
         <div class="field"><label>格式</label><input data-p="format" value="${escapeHtml(c.props.format || '')}"/></div>
@@ -619,16 +781,28 @@ body.embed .top { height: 48px; }
         if (inp.dataset.p === 'fontSize') v = Number(v) || 14;
         if (inp.dataset.p === 'columns') v = v.split(',').map(s => s.trim()).filter(Boolean);
         c.props[inp.dataset.p] = v;
+        if (inp.dataset.p === 'chartType') {
+          const binds = {
+            bar: { labels: 'sales.labels', series: 'sales.series' },
+            line: { labels: 'sales.trendLabels', series: 'sales.trend' },
+            pie: { labels: '', series: 'sales.channel' },
+          };
+          if (binds[v]) c.binding = Object.assign({}, c.binding, binds[v]);
+        }
         render();
       };
       inp.addEventListener('change', apply);
       if (inp.tagName === 'TEXTAREA' || inp.tagName === 'INPUT') inp.addEventListener('input', apply);
     });
     el.props.querySelectorAll('[data-b]').forEach(inp => {
-      inp.addEventListener('change', () => {
-        c.binding[inp.dataset.b] = inp.value;
-        setStatus('绑定已改（记得保存）');
-      });
+      const applyBind = () => {
+        if (!c.binding) c.binding = {};
+        c.binding[inp.dataset.b] = inp.value.trim();
+        render();
+        setStatus('绑定已更新 · 画布已按 Payload 重绘');
+      };
+      inp.addEventListener('change', applyBind);
+      inp.addEventListener('blur', applyBind);
     });
   }
 
@@ -778,14 +952,41 @@ body.embed .top { height: 48px; }
   el.guidesBtn.onclick = () => setGuides(!state.guides);
   el.name.addEventListener('change', () => { state.name = el.name.value; });
 
+  document.getElementById('btnApplyPayload').onclick = function () {
+    applyPayloadText(el.payloadEdit.value);
+  };
+  document.getElementById('btnResetPayload').onclick = function () {
+    state.payload = JSON.parse(JSON.stringify(DEFAULT_PAYLOAD));
+    state.payloadError = '';
+    syncPayloadEditor();
+    render();
+    setStatus('已恢复示例 Payload');
+  };
+  el.payloadEdit.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      applyPayloadText(el.payloadEdit.value);
+    }
+  });
+
+  function initPayload() {
+    let fromStore = null;
+    try { fromStore = sessionStorage.getItem('pdf_payload_' + tplId); } catch (e) {}
+    if (fromStore && applyPayloadText(fromStore, { silent: true })) return;
+    state.payload = JSON.parse(JSON.stringify(DEFAULT_PAYLOAD));
+    state.payloadError = '';
+    syncPayloadEditor();
+  }
+
   async function load() {
     setStatus('从数据库加载…');
+    initPayload();
     try {
       const res = await fetch('/api/templates/' + encodeURIComponent(tplId));
       if (res.status === 404) {
         state.name = '新模板 ' + tplId;
         el.name.value = state.name;
-        setStatus('新模板，可开始设计');
+        setStatus('新模板 · 用左侧 Payload 预览 binding');
         render();
         return;
       }
@@ -800,7 +1001,11 @@ body.embed .top { height: 48px; }
       if (typeof body === 'string') body = JSON.parse(body);
       const pages = body.pages || [{ components: [] }];
       state.components = (pages[0] && pages[0].components) || [];
-      setStatus('已加载 ' + state.id);
+      if (body.previewPayload && typeof body.previewPayload === 'object') {
+        state.payload = body.previewPayload;
+        syncPayloadEditor();
+      }
+      setStatus('已加载 ' + state.id + ' · 画布按 Payload 预览');
       render();
     } catch (err) {
       setStatus('加载失败: ' + err.message);
@@ -810,12 +1015,17 @@ body.embed .top { height: 48px; }
 
   async function save() {
     setStatus('保存中…');
+    // 先把编辑器里的 JSON 应用进去（若合法）
+    applyPayloadText(el.payloadEdit.value, { silent: true });
     const payload = {
       id: state.id,
       name: el.name.value || state.name,
       pageSize: state.pageSize,
       orientation: state.orientation,
-      body: { pages: [{ components: state.components }] },
+      body: {
+        pages: [{ components: state.components }],
+        previewPayload: state.payload,
+      },
     };
     try {
       const res = await fetch('/api/templates/' + encodeURIComponent(state.id), {
@@ -824,7 +1034,7 @@ body.embed .top { height: 48px; }
         body: JSON.stringify(payload),
       });
       if (!res.ok) throw new Error(await res.text());
-      setStatus('已保存到 MySQL · ' + new Date().toLocaleTimeString());
+      setStatus('已保存模板 + 预览 Payload · ' + new Date().toLocaleTimeString());
     } catch (err) {
       setStatus('保存失败: ' + err.message);
     }
