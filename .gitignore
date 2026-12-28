@@ -17,3 +17,9 @@ vendor/
 *.pem
 *.key
 config/config.yaml
+config/config.verify.yaml
+
+# Verification runtime (keep skill docs; drop local run state)
+.cursor/skills/verify-pdf-design/run/
+.cursor/skills/verify-pdf-design/artifacts/**/*
+!.cursor/skills/verify-pdf-design/artifacts/.gitkeep
