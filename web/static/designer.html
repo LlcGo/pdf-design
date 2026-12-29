@@ -264,6 +264,8 @@ body.embed .top { height: 48px; }
     <button class="btn ghost" id="btnPreview" type="button">纯成品预览</button>
     <button class="btn ghost on" id="btnGuides" type="button">隐藏辅助线</button>
     <button class="btn ghost hide-in-embed" id="btnHome" type="button">控制台</button>
+    <button class="btn ghost" id="btnUndo" type="button" title="Ctrl+Z">撤销</button>
+    <button class="btn ghost" id="btnRedo" type="button" title="Ctrl+Y">重做</button>
     <button class="btn ghost" id="btnDelete" type="button">删除选中</button>
     <button class="btn warn" id="btnSave" type="button">保存到 MySQL</button>
   </header>
@@ -374,6 +376,65 @@ body.embed .top { height: 48px; }
   function snap(n) { return Math.round(n / GRID) * GRID; }
   function setStatus(msg) { el.status.textContent = msg; }
 
+  // 画布撤销 / 重做（Ctrl+Z / Ctrl+Y）
+  const history = { undo: [], redo: [], max: 50, applying: false };
+
+  function cloneDoc() {
+    return {
+      components: JSON.parse(JSON.stringify(state.components)),
+      selectedId: state.selectedId,
+      payload: JSON.parse(JSON.stringify(state.payload)),
+    };
+  }
+
+  function pushHistory() {
+    if (history.applying) return;
+    history.undo.push(cloneDoc());
+    if (history.undo.length > history.max) history.undo.shift();
+    history.redo = [];
+  }
+
+  function applySnapshot(snap) {
+    history.applying = true;
+    state.components = snap.components;
+    state.selectedId = snap.selectedId;
+    state.payload = snap.payload || state.payload;
+    state.payloadError = '';
+    syncPayloadEditor();
+    history.applying = false;
+    render();
+  }
+
+  function undo() {
+    if (!history.undo.length) {
+      setStatus('没有可撤销的步骤');
+      return;
+    }
+    history.redo.push(cloneDoc());
+    applySnapshot(history.undo.pop());
+    setStatus('已撤销（Ctrl+Z）· 还可撤销 ' + history.undo.length + ' 步');
+  }
+
+  function redo() {
+    if (!history.redo.length) {
+      setStatus('没有可重做的步骤');
+      return;
+    }
+    history.undo.push(cloneDoc());
+    applySnapshot(history.redo.pop());
+    setStatus('已重做 · 还可重做 ' + history.redo.length + ' 步');
+  }
+
+  function clearHistory() {
+    history.undo = [];
+    history.redo = [];
+  }
+
+  function editingField() {
+    const t = document.activeElement && document.activeElement.tagName;
+    return t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT';
+  }
+
   function getByPath(obj, path) {
     if (obj == null || path == null || path === '') return undefined;
     return String(path).split('.').reduce(function (cur, key) {
@@ -403,6 +464,7 @@ body.embed .top { height: 48px; }
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
         throw new Error('Payload 必须是 JSON 对象');
       }
+      if (!opts.silent && !opts.noHistory) pushHistory();
       state.payload = parsed;
       state.payloadError = '';
       try { sessionStorage.setItem('pdf_payload_' + tplId, text); } catch (e) {}
@@ -771,12 +833,16 @@ body.embed .top { height: 48px; }
     `;
     el.props.querySelectorAll('[data-k]').forEach(inp => {
       inp.addEventListener('change', () => {
+        pushHistory();
         c.frame[inp.dataset.k] = snap(Number(inp.value) || 0);
         render();
       });
     });
     el.props.querySelectorAll('[data-p]').forEach(inp => {
+      let histOnce = false;
+      inp.addEventListener('focus', () => { histOnce = false; });
       const apply = () => {
+        if (!histOnce) { pushHistory(); histOnce = true; }
         let v = inp.value;
         if (inp.dataset.p === 'fontSize') v = Number(v) || 14;
         if (inp.dataset.p === 'columns') v = v.split(',').map(s => s.trim()).filter(Boolean);
@@ -795,7 +861,10 @@ body.embed .top { height: 48px; }
       if (inp.tagName === 'TEXTAREA' || inp.tagName === 'INPUT') inp.addEventListener('input', apply);
     });
     el.props.querySelectorAll('[data-b]').forEach(inp => {
+      let histOnce = false;
+      inp.addEventListener('focus', () => { histOnce = false; });
       const applyBind = () => {
+        if (!histOnce) { pushHistory(); histOnce = true; }
         if (!c.binding) c.binding = {};
         c.binding[inp.dataset.b] = inp.value.trim();
         render();
@@ -807,6 +876,7 @@ body.embed .top { height: 48px; }
   }
 
   function addComponent(type, at) {
+    pushHistory();
     const c = defaults(type);
     if (at) {
       c.frame.x = snap(Math.max(0, Math.min(A4.w - c.frame.w, at.x - c.frame.w / 2)));
@@ -903,9 +973,9 @@ body.embed .top { height: 48px; }
     const c = state.components.find(x => x.id === id);
     state.selectedId = id;
     if (handle) {
-      drag = { mode: 'resize', id, ox: e.clientX, oy: e.clientY, fw: c.frame.w, fh: c.frame.h };
+      drag = { mode: 'resize', id, ox: e.clientX, oy: e.clientY, fw: c.frame.w, fh: c.frame.h, pushed: false };
     } else {
-      drag = { mode: 'move', id, ox: e.clientX, oy: e.clientY, fx: c.frame.x, fy: c.frame.y };
+      drag = { mode: 'move', id, ox: e.clientX, oy: e.clientY, fx: c.frame.x, fy: c.frame.y, pushed: false };
     }
     render();
     e.preventDefault();
@@ -914,6 +984,11 @@ body.embed .top { height: 48px; }
     if (!drag) return;
     const c = state.components.find(x => x.id === drag.id);
     if (!c) return;
+    const moved = Math.abs(e.clientX - drag.ox) + Math.abs(e.clientY - drag.oy) > 2;
+    if (moved && !drag.pushed) {
+      pushHistory();
+      drag.pushed = true;
+    }
     if (drag.mode === 'move') {
       c.frame.x = snap(Math.max(0, Math.min(A4.w - c.frame.w, drag.fx + (e.clientX - drag.ox))));
       c.frame.y = snap(Math.max(0, Math.min(A4.h - c.frame.h, drag.fy + (e.clientY - drag.oy))));
@@ -931,8 +1006,22 @@ body.embed .top { height: 48px; }
   });
 
   window.addEventListener('keydown', e => {
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && (e.key === 'z' || e.key === 'Z')) {
+      if (editingField()) return; // 输入框里交给浏览器原生撤销
+      e.preventDefault();
+      if (e.shiftKey) redo();
+      else undo();
+      return;
+    }
+    if (mod && (e.key === 'y' || e.key === 'Y')) {
+      if (editingField()) return;
+      e.preventDefault();
+      redo();
+      return;
+    }
     if (e.key === 'Delete' || e.key === 'Backspace') {
-      if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+      if (editingField()) return;
       deleteSelected();
     }
     if (e.key === 'Escape' && state.preview) setPreview(false);
@@ -940,6 +1029,7 @@ body.embed .top { height: 48px; }
 
   function deleteSelected() {
     if (!state.selectedId) return;
+    pushHistory();
     state.components = state.components.filter(x => x.id !== state.selectedId);
     state.selectedId = null;
     render();
@@ -947,6 +1037,8 @@ body.embed .top { height: 48px; }
   }
 
   document.getElementById('btnDelete').onclick = deleteSelected;
+  document.getElementById('btnUndo').onclick = undo;
+  document.getElementById('btnRedo').onclick = redo;
   document.getElementById('btnHome').onclick = () => { location.href = '/'; };
   el.previewBtn.onclick = () => setPreview(!state.preview);
   el.guidesBtn.onclick = () => setGuides(!state.guides);
@@ -956,6 +1048,7 @@ body.embed .top { height: 48px; }
     applyPayloadText(el.payloadEdit.value);
   };
   document.getElementById('btnResetPayload').onclick = function () {
+    pushHistory();
     state.payload = JSON.parse(JSON.stringify(DEFAULT_PAYLOAD));
     state.payloadError = '';
     syncPayloadEditor();
@@ -987,6 +1080,7 @@ body.embed .top { height: 48px; }
         state.name = '新模板 ' + tplId;
         el.name.value = state.name;
         setStatus('新模板 · 用左侧 Payload 预览 binding');
+        clearHistory();
         render();
         return;
       }
@@ -1005,10 +1099,12 @@ body.embed .top { height: 48px; }
         state.payload = body.previewPayload;
         syncPayloadEditor();
       }
-      setStatus('已加载 ' + state.id + ' · 画布按 Payload 预览');
+      clearHistory();
+      setStatus('已加载 ' + state.id + ' · 画布按 Payload 预览 · Ctrl+Z 可撤销');
       render();
     } catch (err) {
       setStatus('加载失败: ' + err.message);
+      clearHistory();
       render();
     }
   }
