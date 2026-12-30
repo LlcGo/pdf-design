@@ -131,10 +131,13 @@ body {
 }
 .page-grid {
   position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  /* 细网格 20px + 粗参考线 100px（含竖线），方便对齐摆位 */
   background-image:
-    linear-gradient(to right, rgba(148,163,184,.22) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148,163,184,.22) 1px, transparent 1px);
-  background-size: 20px 20px;
+    linear-gradient(to right, rgba(148,163,184,.28) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148,163,184,.28) 1px, transparent 1px),
+    linear-gradient(to right, rgba(100,116,139,.55) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(100,116,139,.55) 1px, transparent 1px);
+  background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
 }
 .page-margin {
   position: absolute; inset: 36px; border: 1px dashed rgba(59,130,246,.45);
@@ -262,7 +265,7 @@ body.embed .top { height: 48px; }
     <span class="status" id="status">加载中…</span>
     <div class="spacer"></div>
     <button class="btn ghost" id="btnPreview" type="button">纯成品预览</button>
-    <button class="btn ghost on" id="btnGuides" type="button">隐藏辅助线</button>
+    <button class="btn ghost" id="btnGuides" type="button">隐藏辅助线</button>
     <button class="btn ghost hide-in-embed" id="btnHome" type="button">控制台</button>
     <button class="btn ghost" id="btnUndo" type="button" title="Ctrl+Z">撤销</button>
     <button class="btn ghost" id="btnRedo" type="button" title="Ctrl+Y">重做</button>
@@ -355,7 +358,7 @@ body.embed .top { height: 48px; }
     components: [],
     selectedId: null,
     preview: false,
-    guides: false,
+    guides: true,
     payload: JSON.parse(JSON.stringify(DEFAULT_PAYLOAD)),
     payloadError: '',
   };
@@ -920,7 +923,7 @@ body.embed .top { height: 48px; }
 
   buildPalette();
   buildRulers();
-  setGuides(false);
+  setGuides(true);
 
   document.querySelectorAll('#palette button').forEach(btn => {
     btn.addEventListener('click', () => addComponent(btn.dataset.type));
